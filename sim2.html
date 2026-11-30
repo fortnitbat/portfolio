@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TerraSim 3D - Interactive Earth &amp; Orbital Simulation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #020617;
+            font-family: 'Inter', sans-serif;
+            color: #f8fafc;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glass-hud {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 12px 32px rgba(2, 6, 23, 0.7);
+        }
+
+        .toggle-pill.active {
+            background: linear-gradient(135deg, #0ea5e9, #2563eb);
+            color: #ffffff;
+            border-color: #7dd3fc;
+            box-shadow: 0 0 14px rgba(14, 165, 233, 0.45);
+        }
+
+        input[type="range"] {
+            accent-color: #38bdf8;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <!-- Top-Left Title & Live Telemetry Card -->
+    <div class="fixed top-4 left-4 z-20 flex flex-col gap-2.5 max-w-xs sm:max-w-sm pointer-events-none">
+        <div class="glass-hud rounded-2xl px-4 py-3.5 pointer-events-auto">
+            <div class="flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full bg-sky-400 animate-pulse shadow-[0_0_10px_#38bdf8]"></span>
+                <span class="text-[11px] font-extrabold uppercase tracking-widest text-sky-400">Planetary Simulation</span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-black text-white mt-0.5 tracking-tight">TerraSim 3D • Earth</h1>
+            <p class="text-xs text-slate-300 mt-0.5">Drag to orbit 360° &bull; Scroll to zoom &bull; Click hotspots</p>
+
+            <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-slate-700/70 text-center">
+                <div class="bg-slate-900/70 rounded-xl py-1.5 px-2">
+                    <div class="text-[10px] font-bold text-slate-400">AXIAL TILT</div>
+                    <div id="stat-tilt" class="text-xs font-extrabold text-sky-300">23.4°</div>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl py-1.5 px-2">
+                    <div class="text-[10px] font-bold text-slate-400">SIM TIME</div>
+                    <div id="stat-time" class="text-xs font-extrabold text-emerald-300">00:00 UTC</div>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl py-1.5 px-2">
+                    <div class="text-[10px] font-bold text-slate-400">ISS ALT</div>
+                    <div class="text-xs font-extrabold text-amber-300">408 km</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Selected Landmark / Orbit Preset Info Toast -->
+        <div id="info-banner" class="hidden glass-hud rounded-2xl px-4 py-3 pointer-events-auto border-emerald-400/50">
+            <div class="flex items-center justify-between">
+                <span id="info-title" class="text-sm font-extrabold text-emerald-300">Location</span>
+                <button type="button" id="info-close" class="text-xs font-bold text-slate-400 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <p id="info-desc" class="text-xs text-slate-200 mt-1 leading-relaxed">Details</p>
+        </div>
+    </div>
+
+    <!-- Top-Right Quick Camera Focus Presets -->
+    <div class="fixed top-4 right-4 z-20 flex flex-wrap justify-end gap-1.5 max-w-xs pointer-events-auto">
+        <button type="button" data-focus="earth" class="focus-btn glass-hud hover:bg-slate-800 text-xs font-bold px-3 py-2 rounded-xl text-sky-300 cursor-pointer transition">🌍 Full Earth</button>
+        <button type="button" data-focus="iss" class="focus-btn glass-hud hover:bg-slate-800 text-xs font-bold px-3 py-2 rounded-xl text-amber-300 cursor-pointer transition">🛰️ Track ISS</button>
+        <button type="button" data-focus="moon" class="focus-btn glass-hud hover:bg-slate-800 text-xs font-bold px-3 py-2 rounded-xl text-slate-200 cursor-pointer transition">🌕 Lunar Orbit</button>
+    </div>
+
+    <!-- Bottom Interactive Controls Dock -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[95%] max-w-3xl pointer-events-auto">
+        <div class="glass-hud rounded-3xl p-3.5 sm:p-4 flex flex-col gap-3">
+            <!-- Layer & Simulation Toggles -->
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" id="btn-clouds" class="toggle-pill active border border-slate-600 rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer transition">☁️ Clouds: ON</button>
+                <button type="button" id="btn-lights" class="toggle-pill active border border-slate-600 rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer transition">🌃 City Lights: ON</button>
+                <button type="button" id="btn-atmo" class="toggle-pill active border border-slate-600 rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer transition">✨ Atmosphere: ON</button>
+                <button type="button" id="btn-grid" class="toggle-pill border border-slate-600 rounded-full px-3.5 py-1.5 text-xs font-extrabold text-slate-200 cursor-pointer transition">🌐 Lat/Lon Grid: OFF</button>
+                <button type="button" id="btn-pause" class="toggle-pill border border-slate-600 rounded-full px-3.5 py-1.5 text-xs font-extrabold text-amber-300 cursor-pointer transition">⏸ Pause</button>
+            </div>
+
+            <!-- Sliders for Rotation Speed, Sun Angle & Axial Tilt -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-slate-700/60 text-xs">
+                <label class="flex flex-col gap-1">
+                    <div class="flex justify-between font-bold text-slate-300">
+                        <span>Spin Speed</span>
+                        <span id="lbl-speed" class="text-sky-400">1.0x</span>
+                    </div>
+                    <input id="slider-speed" type="range" min="0" max="5" step="0.1" value="1.0" class="w-full cursor-pointer">
+                </label>
+
+                <label class="flex flex-col gap-1">
+                    <div class="flex justify-between font-bold text-slate-300">
+                        <span>Sun Longitude</span>
+                        <span id="lbl-sun" class="text-amber-400">35°</span>
+                    </div>
+                    <input id="slider-sun" type="range" min="0" max="360" step="1" value="35" class="w-full cursor-pointer">
+                </label>
+
+                <label class="flex flex-col gap-1">
+                    <div class="flex justify-between font-bold text-slate-300">
+                        <span>Axial Tilt</span>
+                        <span id="lbl-tilt" class="text-emerald-400">23.4°</span>
+                    </div>
+                    <input id="slider-tilt" type="range" min="0" max="45" step="0.5" value="23.4" class="w-full cursor-pointer">
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div id="canvas-container" class="w-screen h-screen"></div>
+
+    <script>
+        // =========================================================================
+        // 1. SCENE, CAMERA & RENDERER SETUP
+        // =========================================================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 6, 22);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        container.appendChild(renderer.domElement);
+
+        // =========================================================================
+        // 2. PROCEDURAL PLANETARY TEXTURES (NO EXTERNAL IMAGE LINKS)
+        // =========================================================================
+        function pseudoNoise2D(x, y) {
+            const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+            return n - Math.floor(n);
+        }
+
+        function smoothNoise(x, y) {
+            const ix = Math.floor(x);
+            const iy = Math.floor(y);
+            const fx = x - ix;
+            const fy = y - iy;
+            const ux = fx * fx * (3 - 2 * fx);
+            const uy = fy * fy * (3 - 2 * fy);
+
+            const a = pseudoNoise2D(ix, iy);
+            const b = pseudoNoise2D(ix + 1, iy);
+            const c = pseudoNoise2D(ix, iy + 1);
+            const d = pseudoNoise2D(ix + 1, iy + 1);
+
+            return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+        }
+
+        function fbm(x, y, octaves = 5) {
+            let value = 0;
+            let amp = 0.5;
+            let freq = 1;
+            for (let i = 0; i < octaves; i++) {
+                value += amp * smoothNoise(x * freq, y * freq);
+                freq *= 2.05;
+                amp *= 0.5;
+            }
+            return value;
+        }
+
+        // Approximate realistic continent blobs in (lon [-180..180], lat [-90..90])
+        const CONTINENT_CENTERS = [
+            // North America
+            { lon: -102, lat: 42, rx: 28, ry: 18, w: 0.95 },
+            { lon: -115, lat: 56, rx: 24, ry: 12, w: 0.85 },
+            { lon: -85, lat: 22, rx: 10, ry: 9, w: 0.75 },
+            // South America
+            { lon: -58, lat: -14, rx: 16, ry: 22, w: 0.95 },
+            { lon: -66, lat: -36, rx: 9, ry: 16, w: 0.85 },
+            // Europe
+            { lon: 14, lat: 49, rx: 18, ry: 12, w: 0.88 },
+            { lon: 22, lat: 62, rx: 14, ry: 8, w: 0.8 },
+            // Africa
+            { lon: 20, lat: 8, rx: 22, ry: 24, w: 0.98 },
+            { lon: 26, lat: -20, rx: 14, ry: 15, w: 0.9 },
+            // Asia
+            { lon: 88, lat: 48, rx: 44, ry: 22, w: 1.0 },
+            { lon: 105, lat: 28, rx: 24, ry: 14, w: 0.9 },
+            { lon: 78, lat: 18, rx: 10, ry: 11, w: 0.85 },
+            // Australia
+            { lon: 134, lat: -25, rx: 16, ry: 11, w: 0.92 },
+            // Greenland
+            { lon: -42, lat: 72, rx: 14, ry: 8, w: 0.88 }
+        ];
+
+        function getElevation(lon, lat) {
+            let continentMask = 0;
+            for (let i = 0; i < CONTINENT_CENTERS.length; i++) {
+                const c = CONTINENT_CENTERS[i];
+                const dx = (lon - c.lon) / c.rx;
+                const dy = (lat - c.lat) / c.ry;
+                const distSq = dx * dx + dy * dy;
+                if (distSq < 1.8) {
+                    continentMask += c.w * Math.exp(-distSq * 1.45);
+                }
+            }
+            const detail = fbm((lon + 180) * 0.045, (lat + 90) * 0.045, 5);
+            return continentMask * 0.65 + detail * 0.55 - 0.56;
+        }
+
+        function createPlanetTextures() {
+            const width = 1024;
+            const height = 512;
+
+            const diffuseCanvas = document.createElement('canvas');
+            diffuseCanvas.width = width;
+            diffuseCanvas.height = height;
+            const dCtx = diffuseCanvas.getContext('2d');
+            const dImg = dCtx.createImageData(width, height);
+
+            const bumpCanvas = document.createElement('canvas');
+            bumpCanvas.width = width;
+            bumpCanvas.height = height;
+            const bCtx = bumpCanvas.getContext('2d');
+            const bImg = bCtx.createImageData(width, height);
+
+            const nightCanvas = document.createElement('canvas');
+            nightCanvas.width = width;
+            nightCanvas.height = height;
+            const nCtx = nightCanvas.getContext('2d');
+            const nImg = nCtx.createImageData(width, height);
+
+            for (let y = 0; y < height; y++) {
+                const lat = 90 - (y / height) * 180;
+                const absLat = Math.abs(lat);
+                for (let x = 0; x < width; x++) {
+                    const lon = (x / width) * 360 - 180;
+                    const idx = (y * width + x) * 4;
+
+                    const elev = getElevation(lon, lat);
+                    const moisture = fbm((lon + 300) * 0.06, (lat + 150) * 0.06, 4);
+
+                    let r = 0, g = 0, b = 0;
+                    let bumpVal = 128;
+                    let cityGlow = 0;
+
+                    // Polar ice caps (Antarctica & Arctic)
+                    if (lat < -70 + smoothNoise(x * 0.04, y * 0.04) * 5 || (absLat > 78 && elev > -0.12)) {
+                        r = 241; g = 246; b = 252;
+                        bumpVal = 155;
+                    } else if (elev < 0) {
+                        // Deep to shallow coastal ocean
+                        const depth = Math.min(1, Math.max(0, -elev * 3.2));
+                        r = Math.round(12 + (1 - depth) * 26);
+                        g = Math.round(58 + (1 - depth) * 95);
+                        b = Math.round(138 + (1 - depth) * 75);
+                        bumpVal = 115;
+                    } else {
+                        // Land biomes: coastal beaches, lush forests, deserts, alpine peaks
+                        bumpVal = Math.min(255, Math.round(135 + elev * 280));
+                        if (elev > 0.34) {
+                            // Snow-capped mountain peaks
+                            r = 232; g = 238; b = 244;
+                        } else if (elev > 0.23) {
+                            // Rocky highlands
+                            r = 126; g = 118; b = 108;
+                        } else if (absLat > 14 && absLat < 33 && moisture < 0.46) {
+                            // Subtropical deserts (Sahara, Outback, Mojave)
+                            r = 214; g = 184; b = 126;
+                        } else if (absLat > 55) {
+                            // Boreal taiga & tundra
+                            r = 72; g = 114; b = 78;
+                        } else {
+                            // Lush green forests & grasslands
+                            r = Math.round(42 + (1 - moisture) * 48);
+                            g = Math.round(118 + moisture * 46);
+                            b = Math.round(52 + (1 - moisture) * 24);
+                        }
+
+                        // Nighttime city lights along temperate coasts & hubs
+                        if (elev > 0.01 && elev < 0.16 && absLat < 62) {
+                            const urbanNoise = fbm((lon + 500) * 0.18, (lat + 200) * 0.18, 3);
+                            if (urbanNoise > 0.64) {
+                                cityGlow = Math.min(255, Math.round((urbanNoise - 0.64) * 950));
+                            }
+                        }
+                    }
+
+                    dImg.data[idx] = r;
+                    dImg.data[idx + 1] = g;
+                    dImg.data[idx + 2] = b;
+                    dImg.data[idx + 3] = 255;
+
+                    bImg.data[idx] = bumpVal;
+                    bImg.data[idx + 1] = bumpVal;
+                    bImg.data[idx + 2] = bumpVal;
+                    bImg.data[idx + 3] = 255;
+
+                    nImg.data[idx] = cityGlow;
+                    nImg.data[idx + 1] = Math.round(cityGlow * 0.78);
+                    nImg.data[idx + 2] = Math.round(cityGlow * 0.25);
+                    nImg.data[idx + 3] = cityGlow;
+                }
+            }
+
+            dCtx.putImageData(dImg, 0, 0);
+            bCtx.putImageData(bImg, 0, 0);
+            nCtx.putImageData(nImg, 0, 0);
+
+            // Cloud layer texture
+            const cloudCanvas = document.createElement('canvas');
+            cloudCanvas.width = width;
+            cloudCanvas.height = height;
+            const cCtx = cloudCanvas.getContext('2d');
+            const cImg = cCtx.createImageData(width, height);
+
+            for (let y = 0; y < height; y++) {
+                const lat = 90 - (y / height) * 180;
+                for (let x = 0; x < width; x++) {
+                    const lon = (x / width) * 360 - 180;
+                    const idx = (y * width + x) * 4;
+                    // Swirl distortion for realistic cyclones & trade-wind bands
+                    const swirl = fbm((lon + 180) * 0.03, (lat + 90) * 0.05, 4);
+                    const cVal = fbm((lon + 180 + swirl * 35) * 0.055, (lat + 90) * 0.075, 5);
+                    const alpha = cVal > 0.54 ? Math.min(235, Math.round((cVal - 0.54) * 780)) : 0;
+
+                    cImg.data[idx] = 255;
+                    cImg.data[idx + 1] = 255;
+                    cImg.data[idx + 2] = 255;
+                    cImg.data[idx + 3] = alpha;
+                }
+            }
+            cCtx.putImageData(cImg, 0, 0);
+
+            return {
+                diffuseMap: new THREE.CanvasTexture(diffuseCanvas),
+                bumpMap: new THREE.CanvasTexture(bumpCanvas),
+                nightMap: new THREE.CanvasTexture(nightCanvas),
+                cloudMap: new THREE.CanvasTexture(cloudCanvas)
+            };
+        }
+
+        const textures = createPlanetTextures();
+
+        // =========================================================================
+        // 3. BUILD EARTH SYSTEM, ATMOSPHERE, MOON, ISS & STARFIELD
+        // =========================================================================
+        // Deep space starfield
+        const starGeo = new THREE.BufferGeometry();
+        const starCount = 3200;
+        const starPositions = new Float32Array(starCount * 3);
+        const starColors = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            const r = 180 + Math.random() * 280;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+            starPositions[i * 3 + 1] = r * Math.cos(phi);
+            starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+            const tint = 0.75 + Math.random() * 0.25;
+            starColors[i * 3] = tint;
+            starColors[i * 3 + 1] = tint;
+            starColors[i * 3 + 2] = Math.min(1, tint + 0.15);
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+        const starField = new THREE.Points(
+            starGeo,
+            new THREE.PointsMaterial({ size: 0.75, vertexColors: true, transparent: true, opacity: 0.9 })
+        );
+        scene.add(starField);
+
+        // Sun Directional Light + Ambient Space Fill
+        const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
+        sunLight.position.set(28, 6, 20);
+        scene.add(sunLight);
+
+        const ambientLight = new THREE.AmbientLight(0x1e293b, 0.35);
+        scene.add(ambientLight);
+
+        // Earth Axial Tilt Group
+        const earthTiltGroup = new THREE.Group();
+        earthTiltGroup.rotation.z = THREE.MathUtils.degToRad(23.4);
+        scene.add(earthTiltGroup);
+
+        const EARTH_RADIUS = 5.0;
+
+        // Main Earth Sphere
+        const earthGeo = new THREE.SphereGeometry(EARTH_RADIUS, 72, 72);
+        const earthMat = new THREE.MeshPhongMaterial({
+            map: textures.diffuseMap,
+            bumpMap: textures.bumpMap,
+            bumpScale: 0.14,
+            specular: new THREE.Color(0x38bdf8),
+            shininess: 22
+        });
+        const earthMesh = new THREE.Mesh(earthGeo, earthMat);
+        earthTiltGroup.add(earthMesh);
+
+        // City Lights Overlay Sphere
+        const nightMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(EARTH_RADIUS + 0.015, 64, 64),
+            new THREE.MeshBasicMaterial({
+                map: textures.nightMap,
+                transparent: true,
+                opacity: 0.85,
+                blending: THREE.AdditiveBlending
+            })
+        );
+        earthMesh.add(nightMesh);
+
+        // Swirling Cloud Layer Sphere
+        const cloudMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(EARTH_RADIUS + 0.075, 64, 64),
+            new THREE.MeshLambertMaterial({
+                map: textures.cloudMap,
+                transparent: true,
+                opacity: 0.88,
+                depthWrite: false
+            })
+        );
+        earthTiltGroup.add(cloudMesh);
+
+        // Latitude / Longitude Wireframe Grid
+        const gridMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(EARTH_RADIUS + 0.09, 24, 18),
+            new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.18
+            })
+        );
+        gridMesh.visible = false;
+        earthMesh.add(gridMesh);
+
+        // Atmospheric Fresnel Glow Halo
+        const atmosphereMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(EARTH_RADIUS + 0.28, 64, 64),
+            new THREE.ShaderMaterial({
+                transparent: true,
+                side: THREE.BackSide,
+                blending: THREE.AdditiveBlending,
+                vertexShader: `
+                    varying vec3 vNormal;
+                    void main() {
+                        vNormal = normalize(normalMatrix * normal);
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    varying vec3 vNormal;
+                    void main() {
+                        float intensity = pow(0.66 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
+                        gl_FragColor = vec4(0.22, 0.68, 1.0, 1.0) * intensity * 1.45;
+                    }
+                `
+            })
+        );
+        earthTiltGroup.add(atmosphereMesh);
+
+        // Interactive Geographic Hotspot Pins on Earth
+        const hotspotMeshes = [];
+        const HOTSPOTS = [
+            {
+                name: 'Amazon Rainforest',
+                lat: -3.4, lon: -62.2,
+                desc: 'Earth’s largest tropical rainforest basin, producing vast moisture plumes and housing 10% of known species.'
+            },
+            {
+                name: 'Sahara Desert',
+                lat: 23.4, lon: 13.0,
+                desc: 'The largest hot desert on Earth, spanning 9.2 million km² across North Africa.'
+            },
+            {
+                name: 'Himalayas & Tibetan Plateau',
+                lat: 28.0, lon: 86.9,
+                desc: 'Home to Mount Everest (8,849 m) and the world’s highest mountain range.'
+            },
+            {
+                name: 'Pacific Ring of Fire (Tokyo)',
+                lat: 35.6, lon: 139.7,
+                desc: 'Major Pacific coastal metropolis situated along active tectonic plate boundaries.'
+            },
+            {
+                name: 'North America (Texas / Gulf Coast)',
+                lat: 31.1, lon: -96.6,
+                desc: 'Heartland of North America bordering the warm waters of the Gulf of Mexico.'
+            }
+        ];
+
+        function latLonToVec3(lat, lon, radius) {
+            const phi = THREE.MathUtils.degToRad(90 - lat);
+            const theta = THREE.MathUtils.degToRad(lon + 180);
+            return new THREE.Vector3(
+                -radius * Math.sin(phi) * Math.cos(theta),
+                radius * Math.cos(phi),
+                radius * Math.sin(phi) * Math.sin(theta)
+            );
+        }
+
+        HOTSPOTS.forEach(spot => {
+            const pin = new THREE.Mesh(
+                new THREE.SphereGeometry(0.13, 12, 12),
+                new THREE.MeshBasicMaterial({ color: 0x34d399 })
+            );
+            const pos = latLonToVec3(spot.lat, spot.lon, EARTH_RADIUS + 0.11);
+            pin.position.copy(pos);
+            pin.userData = spot;
+            earthMesh.add(pin);
+            hotspotMeshes.push(pin);
+        });
+
+        // International Space Station (ISS) in Low Earth Orbit
+        const issGroup = new THREE.Group();
+        const issCore = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.08, 0.55, 8),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.7, roughness: 0.2 })
+        );
+        issCore.rotation.z = Math.PI / 2;
+        issGroup.add(issCore);
+
+        const solarPanelMat = new THREE.MeshStandardMaterial({
+            color: 0x1d4ed8,
+            emissive: 0x1e3a8a,
+            emissiveIntensity: 0.4,
+            metalness: 0.8,
+            roughness: 0.2
+        });
+        [-0.36, 0.36].forEach(px => {
+            const panel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.75), solarPanelMat);
+            panel.position.x = px;
+            issGroup.add(panel);
+        });
+        scene.add(issGroup);
+
+        // Orbiting Moon
+        const moonMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(1.35, 36, 36),
+            new THREE.MeshStandardMaterial({
+                color: 0xcbd5e1,
+                bumpMap: textures.bumpMap,
+                bumpScale: 0.06,
+                roughness: 0.9
+            })
+        );
+        scene.add(moonMesh);
+
+        // =========================================================================
+        // 4. MOUSE & TOUCH 360° CAMERA ORBIT + RAYCASTING
+        // =========================================================================
+        let camFocusMode = 'earth'; // 'earth' | 'iss' | 'moon'
+        let camSpherical = { radius: 21, theta: 0.4, phi: Math.PI / 2 - 0.25 };
+        let isDragging = false;
+        let prevPointer = { x: 0, y: 0 };
+        let downPointer = { x: 0, y: 0 };
+
+        const raycaster = new THREE.Raycaster();
+        const pointerNDC = new THREE.Vector2();
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            isDragging = true;
+            prevPointer = { x: e.clientX, y: e.clientY };
+            downPointer = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            const dx = e.clientX - prevPointer.x;
+            const dy = e.clientY - prevPointer.y;
+            prevPointer = { x: e.clientX, y: e.clientY };
+
+            camSpherical.theta -= dx * 0.0065;
+            camSpherical.phi = THREE.MathUtils.clamp(
+                camSpherical.phi - dy * 0.0065,
+                0.15,
+                Math.PI - 0.15
+            );
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+
+            const moveDist = Math.hypot(e.clientX - downPointer.x, e.clientY - downPointer.y);
+            if (moveDist < 6) {
+                const rect = renderer.domElement.getBoundingClientRect();
+                pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                raycaster.setFromCamera(pointerNDC, camera);
+                const hits = raycaster.intersectObjects(hotspotMeshes, false);
+                if (hits.length > 0) {
+                    const spot = hits[0].object.userData;
+                    showInfoBanner(`📍 ${spot.name} (${spot.lat}°, ${spot.lon}°)`, spot.desc);
+                }
+            }
+        });
+
+        renderer.domElement.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const minR = camFocusMode === 'iss' ? 2.5 : camFocusMode === 'moon' ? 4.0 : 8.5;
+            camSpherical.radius = THREE.MathUtils.clamp(camSpherical.radius + e.deltaY * 0.012, minR, 65);
+        }, { passive: false });
+
+        function showInfoBanner(title, desc) {
+            document.getElementById('info-title').textContent = title;
+            document.getElementById('info-desc').textContent = desc;
+            document.getElementById('info-banner').classList.remove('hidden');
+        }
+
+        // =========================================================================
+        // 5. UI CONTROLS & EVENT LISTENERS
+        // =========================================================================
+        let isPaused = false;
+        let spinSpeed = 1.0;
+
+        document.getElementById('info-close').addEventListener('click', () => {
+            document.getElementById('info-banner').classList.add('hidden');
+        });
+
+        document.getElementById('btn-clouds').addEventListener('click', (e) => {
+            cloudMesh.visible = !cloudMesh.visible;
+            e.target.classList.toggle('active', cloudMesh.visible);
+            e.target.textContent = cloudMesh.visible ? '☁️ Clouds: ON' : '☁️ Clouds: OFF';
+        });
+
+        document.getElementById('btn-lights').addEventListener('click', (e) => {
+            nightMesh.visible = !nightMesh.visible;
+            e.target.classList.toggle('active', nightMesh.visible);
+            e.target.textContent = nightMesh.visible ? '🌃 City Lights: ON' : '🌃 City Lights: OFF';
+        });
+
+        document.getElementById('btn-atmo').addEventListener('click', (e) => {
+            atmosphereMesh.visible = !atmosphereMesh.visible;
+            e.target.classList.toggle('active', atmosphereMesh.visible);
+            e.target.textContent = atmosphereMesh.visible ? '✨ Atmosphere: ON' : '✨ Atmosphere: OFF';
+        });
+
+        document.getElementById('btn-grid').addEventListener('click', (e) => {
+            gridMesh.visible = !gridMesh.visible;
+            e.target.classList.toggle('active', gridMesh.visible);
+            e.target.textContent = gridMesh.visible ? '🌐 Lat/Lon Grid: ON' : '🌐 Lat/Lon Grid: OFF';
+        });
+
+        document.getElementById('btn-pause').addEventListener('click', (e) => {
+            isPaused = !isPaused;
+            e.target.classList.toggle('active', isPaused);
+            e.target.textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+        });
+
+        document.getElementById('slider-speed').addEventListener('input', (e) => {
+            spinSpeed = parseFloat(e.target.value);
+            document.getElementById('lbl-speed').textContent = `${spinSpeed.toFixed(1)}x`;
+        });
+
+        document.getElementById('slider-sun').addEventListener('input', (e) => {
+            const deg = parseFloat(e.target.value);
+            document.getElementById('lbl-sun').textContent = `${deg}°`;
+            const rad = THREE.MathUtils.degToRad(deg);
+            sunLight.position.set(Math.cos(rad) * 34, 6, Math.sin(rad) * 34);
+        });
+
+        document.getElementById('slider-tilt').addEventListener('input', (e) => {
+            const tiltDeg = parseFloat(e.target.value);
+            document.getElementById('lbl-tilt').textContent = `${tiltDeg.toFixed(1)}°`;
+            document.getElementById('stat-tilt').textContent = `${tiltDeg.toFixed(1)}°`;
+            earthTiltGroup.rotation.z = THREE.MathUtils.degToRad(tiltDeg);
+        });
+
+        document.querySelectorAll('.focus-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                camFocusMode = btn.dataset.focus;
+                if (camFocusMode === 'earth') {
+                    camSpherical.radius = 21;
+                    showInfoBanner('🌍 Earth Overview', 'Click any glowing green marker on the globe to inspect major planetary landmarks.');
+                } else if (camFocusMode === 'iss') {
+                    camSpherical.radius = 3.5;
+                    showInfoBanner('🛰️ International Space Station', 'Orbiting at ~408 km altitude at 27,600 km/h (15.5 orbits per day).');
+                } else if (camFocusMode === 'moon') {
+                    camSpherical.radius = 5.5;
+                    showInfoBanner('🌕 The Moon (Luna)', 'Earth’s natural satellite orbiting at an average distance of 384,400 km.');
+                }
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // =========================================================================
+        // 6. MAIN ANIMATION LOOP
+        // =========================================================================
+        let lastTime = 0;
+        let simSeconds = 0;
+
+        function animate(timestamp) {
+            requestAnimationFrame(animate);
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+            lastTime = timestamp;
+
+            if (!isPaused) {
+                simSeconds += dt * spinSpeed;
+                earthMesh.rotation.y += 0.18 * spinSpeed * dt;
+                cloudMesh.rotation.y += 0.24 * spinSpeed * dt;
+            }
+
+            // Update simulated UTC clock display
+            const totalMinutes = Math.floor((simSeconds * 18) % 1440);
+            const hrs = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
+            const mins = String(totalMinutes % 60).padStart(2, '0');
+            document.getElementById('stat-time').textContent = `${hrs}:${mins} UTC`;
+
+            // Update ISS Orbit (inclined 51.6° Low Earth Orbit)
+            const issAngle = simSeconds * 0.75;
+            const issOrbitR = EARTH_RADIUS + 0.85;
+            issGroup.position.set(
+                Math.cos(issAngle) * issOrbitR,
+                Math.sin(issAngle) * issOrbitR * 0.78,
+                Math.sin(issAngle) * issOrbitR * 0.62
+            );
+            issGroup.lookAt(0, 0, 0);
+
+            // Update Moon Orbit
+            const moonAngle = simSeconds * 0.14;
+            const moonOrbitR = 26;
+            moonMesh.position.set(
+                Math.cos(moonAngle) * moonOrbitR,
+                Math.sin(moonAngle) * 2.2,
+                Math.sin(moonAngle) * moonOrbitR
+            );
+            moonMesh.rotation.y = -moonAngle;
+
+            // Smooth Camera Tracking around Earth, ISS, or Moon
+            const focusTarget = camFocusMode === 'iss'
+                ? issGroup.position
+                : camFocusMode === 'moon'
+                    ? moonMesh.position
+                    : new THREE.Vector3(0, 0, 0);
+
+            const desiredCamPos = new THREE.Vector3(
+                focusTarget.x + camSpherical.radius * Math.sin(camSpherical.phi) * Math.sin(camSpherical.theta),
+                focusTarget.y + camSpherical.radius * Math.cos(camSpherical.phi),
+                focusTarget.z + camSpherical.radius * Math.sin(camSpherical.phi) * Math.cos(camSpherical.theta)
+            );
+            camera.position.lerp(desiredCamPos, 0.12);
+            camera.lookAt(focusTarget);
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
