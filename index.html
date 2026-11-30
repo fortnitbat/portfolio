@@ -5,156 +5,355 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hunter CS Portfolio</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&display=swap');
-        
-        body {
-            font-family: 'Nunito', sans-serif;
-            background-color: #f4f4f9;
-            color: #49035c;
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+
+        :root {
+            --dark-red: #330707;
+            --forest-green: #187814;
+            --gold-orange: #a15a03;
+            --dark-blue: #020538;
+        }
+
+        body, html {
             margin: 0;
-            padding: 20px;
-            text-align: center;
-        }
-        h1 {
-            font-size: 3rem;
-            text-shadow: 3px 3px 0px #3fe0a2;
-            margin-bottom: 10px;
-        }
-        .controls {
-            margin: 20px 0;
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
-        button {
-            background-color: #3fe0a2;
-            color: #49035c;
-            border: 4px solid #49035c;
-            border-radius: 15px;
-            padding: 10px 20px;
-            font-size: 1.2rem;
-            font-weight: 900;
-            cursor: pointer;
-            box-shadow: 0 6px 0 #49035c;
-            transition: all 0.1s ease;
-        }
-        button:active {
-            transform: translateY(6px);
-            box-shadow: 0 0px 0 #49035c;
-        }
-        .portfolio-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            max-width: 1000px;
-            margin: 0 auto;
-        }
-        .card {
-            background-color: white;
-            border: 4px solid #49035c;
-            border-radius: 20px;
-            padding: 20px;
-            box-shadow: 8px 8px 0px #ab804b;
-            transition: transform 0.2s;
-            animation: popIn 0.3s ease-out;
-        }
-        .card:hover {
-            transform: scale(1.05);
-        }
-        .card h2 {
-            margin-top: 0;
-            color: #49035c;
-        }
-        .tag {
-            background: #ab804b;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            font-family: 'Nunito', sans-serif;
             color: white;
-            padding: 5px 10px;
-            border-radius: 10px;
-            font-size: 0.9rem;
-            display: inline-block;
-            margin-bottom: 15px;
+            background-color: #010215; /* Very dark background to let colors pop */
+            overflow-x: hidden;
         }
-        a.btn-link {
-            display: block;
-            background-color: #49035c;
-            color: #3fe0a2;
+
+        /* Fullscreen Interactive Canvas Background */
+        #canvas-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1; /* Keep it behind everything */
+        }
+
+        .container {
+            position: relative;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Glassmorphism Header */
+        header {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2rem 3rem;
+            border-radius: 20px;
+            margin-bottom: 3rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            max-width: 800px;
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            margin: 0 0 1rem 0;
+            text-shadow: 2px 2px 0px var(--gold-orange);
+            color: #ffffff;
+        }
+
+        p.description {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        /* Filters */
+        .filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .filter-btn {
+            background: rgba(2, 5, 56, 0.6); /* Dark blue glass */
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 10px 25px;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .filter-btn:hover {
+            background: var(--forest-green);
+            transform: translateY(-3px);
+            border-color: var(--forest-green);
+            box-shadow: 0 8px 20px rgba(24, 120, 20, 0.4);
+        }
+
+        /* Glassmorphism Project Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 2rem;
+            width: 100%;
+        }
+
+        /* EXACT 3-LINE FORMAT STYLING */
+        a.card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-top: 4px solid var(--gold-orange);
+            border-radius: 15px;
+            padding: 3rem 2rem;
             text-decoration: none;
-            padding: 10px;
-            border-radius: 10px;
-            font-weight: bold;
-            border: 3px solid #3fe0a2;
+            color: white;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: fadeIn 0.4s ease-out forwards;
         }
-        a.btn-link:hover {
-            background-color: #3fe0a2;
-            color: #49035c;
-            border-color: #49035c;
+
+        a.card:hover {
+            transform: translateY(-10px) scale(1.02);
+            background: rgba(255, 255, 255, 0.1);
+            border-top-color: var(--forest-green);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
         }
-        @keyframes popIn {
-            0% { transform: scale(0.8); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
+
+        a.card h3 {
+            font-size: 1.6rem;
+            margin: 0;
+            text-align: center;
+            font-weight: 900;
+        }
+
+        a.card::before {
+            content: attr(data-category);
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(51, 7, 7, 0.8); /* Dark red */
+            border: 1px solid var(--dark-red);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
         }
     </style>
 </head>
 <body>
 
-    <h1>Hunter CS Portfolio</h1>
-    <p>Welcome to my coding realm!</p>
+    <!-- Interactive Canvas Background -->
+    <canvas id="canvas-bg"></canvas>
 
-    <div class="controls">
-        <button onclick="filterWork('all')">All</button>
-        <button onclick="filterWork('sims')">Sims</button>
-        <button onclick="filterWork('sites')">Sites</button>
-        <button onclick="filterWork('games')">Games</button>
-        <button onclick="filterWork('other')">Other</button>
-    </div>
+    <div class="container">
+        <header>
+            <h1>Hunter CS Portfolio</h1>
+            <p class="description">I need to clean this page up and make it look cool, but just be a portfolio for all of the other projects i am going to make.</p>
+        </header>
 
-    <div class="portfolio-grid" id="grid">
-        <!-- Project 1 -->
-        <div class="card" data-category="sims">
-            <div class="tag">Simulation</div>
-            <h2>My First Sim</h2>
-            <p>A cool simulation project demonstrating physics and logic.</p>
-            <a href="root-sim1.html" target="_blank" class="btn-link">Launch Project</a>
+        <div class="filters">
+            <button class="filter-btn" onclick="filterWork('all')">All</button>
+            <button class="filter-btn" onclick="filterWork('sims')">Sims</button>
+            <button class="filter-btn" onclick="filterWork('sites')">Sites</button>
+            <button class="filter-btn" onclick="filterWork('games')">Games</button>
+            <button class="filter-btn" onclick="filterWork('other')">Other</button>
+        </div>
+
+        <div class="grid" id="project-grid">
+            <!-- Copy and paste these 3 lines to add a new project -->
+            <a class="card" href="root-sim1.html" target="_blank" data-category="sims">
+                <h3>My First Sim</h3>
+            </a>
         </div>
     </div>
 
     <script>
-        function playSound() {
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            if (!AudioContext) return;
-            const ctx = new AudioContext();
-            const osc = ctx.createOscillator();
-            const gainNode = ctx.createGain();
-            
-            osc.connect(gainNode);
-            gainNode.connect(ctx.destination);
-            
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(400, ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.1);
-            
-            gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
-            
-            osc.start();
-            osc.stop(ctx.currentTime + 0.1);
-        }
-
+        // --- CATEGORY FILTERING LOGIC ---
         function filterWork(category) {
-            playSound();
             const cards = document.querySelectorAll('.card');
             cards.forEach(card => {
                 if (category === 'all' || card.dataset.category === category) {
-                    card.style.display = 'block';
+                    card.style.display = 'flex';
                     card.style.animation = 'none';
-                    card.offsetHeight; // trigger reflow
-                    card.style.animation = 'popIn 0.3s ease-out';
+                    card.offsetHeight; // Trigger reflow
+                    card.style.animation = 'fadeIn 0.4s ease-out forwards';
                 } else {
                     card.style.display = 'none';
                 }
             });
         }
+
+        // --- INTERACTIVE CANVAS PARTICLES LOGIC ---
+        const canvas = document.getElementById('canvas-bg');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let particles = [];
+        
+        // Your favorite colors for the particles
+        const colors = ['#330707', '#187814', '#a15a03', '#020538'];
+
+        // Mouse object to track position
+        const mouse = {
+            x: null,
+            y: null,
+            radius: 150 // Distance particles will react/connect to the mouse
+        };
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+        });
+
+        // Prevent mouse position from lingering when leaving the window
+        window.addEventListener('mouseout', () => {
+            mouse.x = undefined;
+            mouse.y = undefined;
+        });
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor() {
+                this.radius = Math.random() * 3 + 1;
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.dx = (Math.random() - 0.5) * 1.5;
+                this.dy = (Math.random() - 0.5) * 1.5;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+
+            update() {
+                // Bounce off edges
+                if (this.x + this.radius > width || this.x - this.radius < 0) this.dx = -this.dx;
+                if (this.y + this.radius > height || this.y - this.radius < 0) this.dy = -this.dy;
+
+                this.x += this.dx;
+                this.y += this.dy;
+
+                // Mouse interaction - slow push away
+                if (mouse.x != null && mouse.y != null) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < mouse.radius) {
+                        const forceDirectionX = dx / distance;
+                        const forceDirectionY = dy / distance;
+                        const force = (mouse.radius - distance) / mouse.radius;
+                        
+                        this.x -= forceDirectionX * force * 2;
+                        this.y -= forceDirectionY * force * 2;
+                    }
+                }
+
+                this.draw();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            // Number of particles depends on screen width to keep performance good
+            const numParticles = Math.floor((width * height) / 15000); 
+            for (let i = 0; i < numParticles; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function connectParticles() {
+            let maxDistance = 120; // How close particles need to be to connect to each other
+            
+            for (let a = 0; a < particles.length; a++) {
+                for (let b = a; b < particles.length; b++) {
+                    let dx = particles[a].x - particles[b].x;
+                    let dy = particles[a].y - particles[b].y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < maxDistance) {
+                        // Dynamic opacity based on distance
+                        let opacity = 1 - (distance / maxDistance);
+                        ctx.strokeStyle = `rgba(161, 90, 3, ${opacity * 0.4})`; // Uses golden orange for web lines
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[a].x, particles[a].y);
+                        ctx.lineTo(particles[b].x, particles[b].y);
+                        ctx.stroke();
+                    }
+                }
+                
+                // Connect particles to mouse
+                if (mouse.x != null && mouse.y != null) {
+                    let dxMouse = particles[a].x - mouse.x;
+                    let dyMouse = particles[a].y - mouse.y;
+                    let distanceMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
+
+                    if (distanceMouse < mouse.radius) {
+                        let opacity = 1 - (distanceMouse / mouse.radius);
+                        ctx.strokeStyle = `rgba(24, 120, 20, ${opacity * 0.8})`; // Forest green lines to mouse
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[a].x, particles[a].y);
+                        ctx.lineTo(mouse.x, mouse.y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+            }
+            connectParticles();
+        }
+
+        initParticles();
+        animate();
     </script>
 </body>
 </html>
