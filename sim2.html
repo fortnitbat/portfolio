@@ -28,11 +28,11 @@
         }
 
         .glass-hud {
-            background: rgba(15, 23, 42, 0.78);
+            background: rgba(15, 23, 42, 0.82);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            box-shadow: 0 12px 32px rgba(2, 6, 23, 0.7);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            box-shadow: 0 12px 32px rgba(2, 6, 23, 0.75);
         }
 
         .toggle-pill.active {
@@ -42,92 +42,108 @@
             box-shadow: 0 0 14px rgba(14, 165, 233, 0.45);
         }
 
+        .weapon-btn.active {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            color: #ffffff;
+            border-color: #fca5a5;
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.65);
+            transform: translateY(-2px);
+        }
+
         input[type="range"] {
-            accent-color: #38bdf8;
+            accent-color: #ef4444;
         }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
-    <!-- Top-Left Title & Live Telemetry Card -->
+    <!-- Top-Left Title & Planetary Integrity / Population Telemetry -->
     <div class="fixed top-4 left-4 z-20 flex flex-col gap-2.5 max-w-xs sm:max-w-sm pointer-events-none">
         <div class="glass-hud rounded-2xl px-4 py-3.5 pointer-events-auto">
-            <div class="flex items-center gap-2.5">
-                <span class="w-3 h-3 rounded-full bg-sky-400 animate-pulse shadow-[0_0_10px_#38bdf8]"></span>
-                <span class="text-[11px] font-extrabold uppercase tracking-widest text-sky-400">Planetary Simulation</span>
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-rose-500 animate-ping"></span>
+                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-rose-400">Solar Annihilation Mode</span>
+                </div>
+                <button type="button" id="btn-mute" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 hover:bg-slate-700 cursor-pointer">🔊 SFX</button>
             </div>
-            <h1 class="text-lg sm:text-xl font-black text-white mt-0.5 tracking-tight">TerraSim 3D • Earth</h1>
-            <p class="text-xs text-slate-300 mt-0.5">Drag to orbit 360° &bull; Scroll to zoom &bull; Click hotspots</p>
+            <h1 class="text-lg sm:text-xl font-black text-white mt-0.5 tracking-tight">TerraSmash 3D • Earth</h1>
+            <p class="text-xs text-slate-300 mt-0.5">Click/Hold on Earth to fire &bull; Drag empty space to orbit 360°</p>
 
             <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-slate-700/70 text-center">
-                <div class="bg-slate-900/70 rounded-xl py-1.5 px-2">
-                    <div class="text-[10px] font-bold text-slate-400">AXIAL TILT</div>
-                    <div id="stat-tilt" class="text-xs font-extrabold text-sky-300">23.4°</div>
+                <div class="bg-slate-900/80 rounded-xl py-1.5 px-2">
+                    <div class="text-[10px] font-bold text-slate-400">INTEGRITY</div>
+                    <div id="stat-integrity" class="text-xs font-extrabold text-emerald-400">100.0%</div>
                 </div>
-                <div class="bg-slate-900/70 rounded-xl py-1.5 px-2">
-                    <div class="text-[10px] font-bold text-slate-400">SIM TIME</div>
-                    <div id="stat-time" class="text-xs font-extrabold text-emerald-300">00:00 UTC</div>
+                <div class="bg-slate-900/80 rounded-xl py-1.5 px-2">
+                    <div class="text-[10px] font-bold text-slate-400">POPULATION</div>
+                    <div id="stat-pop" class="text-xs font-extrabold text-sky-300">8.10 B</div>
                 </div>
-                <div class="bg-slate-900/70 rounded-xl py-1.5 px-2">
-                    <div class="text-[10px] font-bold text-slate-400">ISS ALT</div>
-                    <div class="text-xs font-extrabold text-amber-300">408 km</div>
+                <div class="bg-slate-900/80 rounded-xl py-1.5 px-2">
+                    <div class="text-[10px] font-bold text-slate-400">IMPACTS</div>
+                    <div id="stat-impacts" class="text-xs font-extrabold text-rose-400">0</div>
                 </div>
             </div>
         </div>
 
-        <!-- Selected Landmark / Orbit Preset Info Toast -->
-        <div id="info-banner" class="hidden glass-hud rounded-2xl px-4 py-3 pointer-events-auto border-emerald-400/50">
+        <!-- Selected Weapon / Annihilation Status Toast -->
+        <div id="info-banner" class="glass-hud rounded-2xl px-4 py-2.5 pointer-events-auto border-rose-400/50">
             <div class="flex items-center justify-between">
-                <span id="info-title" class="text-sm font-extrabold text-emerald-300">Location</span>
+                <span id="info-title" class="text-xs sm:text-sm font-extrabold text-rose-300">☄️ Asteroid Strike Equipped</span>
                 <button type="button" id="info-close" class="text-xs font-bold text-slate-400 hover:text-white cursor-pointer">✕</button>
             </div>
-            <p id="info-desc" class="text-xs text-slate-200 mt-1 leading-relaxed">Details</p>
+            <p id="info-desc" class="text-[11px] text-slate-200 mt-0.5 leading-relaxed">Click anywhere on Earth to hurl a blazing tectonic asteroid that carves glowing magma craters.</p>
         </div>
     </div>
 
-    <!-- Top-Right Quick Camera Focus Presets -->
+    <!-- Top-Right Quick Camera Focus & Planet Restore -->
     <div class="fixed top-4 right-4 z-20 flex flex-wrap justify-end gap-1.5 max-w-xs pointer-events-auto">
-        <button type="button" data-focus="earth" class="focus-btn glass-hud hover:bg-slate-800 text-xs font-bold px-3 py-2 rounded-xl text-sky-300 cursor-pointer transition">🌍 Full Earth</button>
-        <button type="button" data-focus="iss" class="focus-btn glass-hud hover:bg-slate-800 text-xs font-bold px-3 py-2 rounded-xl text-amber-300 cursor-pointer transition">🛰️ Track ISS</button>
-        <button type="button" data-focus="moon" class="focus-btn glass-hud hover:bg-slate-800 text-xs font-bold px-3 py-2 rounded-xl text-slate-200 cursor-pointer transition">🌕 Lunar Orbit</button>
+        <button type="button" id="btn-reset-planet" class="glass-hud hover:bg-emerald-900/60 border-emerald-400/60 text-xs font-extrabold px-3.5 py-2 rounded-xl text-emerald-300 cursor-pointer transition shadow-lg">♻️ Restore Earth</button>
+        <button type="button" data-focus="earth" class="focus-btn glass-hud hover:bg-slate-800 text-xs font-bold px-3 py-2 rounded-xl text-sky-300 cursor-pointer transition">🌍 Earth</button>
+        <button type="button" data-focus="moon" class="focus-btn glass-hud hover:bg-slate-800 text-xs font-bold px-3 py-2 rounded-xl text-slate-200 cursor-pointer transition">🌕 Moon</button>
     </div>
 
-    <!-- Bottom Interactive Controls Dock -->
-    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[95%] max-w-3xl pointer-events-auto">
-        <div class="glass-hud rounded-3xl p-3.5 sm:p-4 flex flex-col gap-3">
-            <!-- Layer & Simulation Toggles -->
-            <div class="flex flex-wrap items-center justify-center gap-2">
-                <button type="button" id="btn-clouds" class="toggle-pill active border border-slate-600 rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer transition">☁️ Clouds: ON</button>
-                <button type="button" id="btn-lights" class="toggle-pill active border border-slate-600 rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer transition">🌃 City Lights: ON</button>
-                <button type="button" id="btn-atmo" class="toggle-pill active border border-slate-600 rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer transition">✨ Atmosphere: ON</button>
-                <button type="button" id="btn-grid" class="toggle-pill border border-slate-600 rounded-full px-3.5 py-1.5 text-xs font-extrabold text-slate-200 cursor-pointer transition">🌐 Lat/Lon Grid: OFF</button>
-                <button type="button" id="btn-pause" class="toggle-pill border border-slate-600 rounded-full px-3.5 py-1.5 text-xs font-extrabold text-amber-300 cursor-pointer transition">⏸ Pause</button>
+    <!-- Bottom Solar Smash Arsenal & Simulation Controls Dock -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[96%] max-w-4xl pointer-events-auto">
+        <div class="glass-hud rounded-3xl p-3 sm:p-4 flex flex-col gap-3">
+            <!-- Solar Smash Weapon Selector Bar -->
+            <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                <button type="button" data-weapon="asteroid" class="weapon-btn active border border-slate-600 bg-slate-900/85 rounded-2xl px-3 py-1.5 text-xs font-extrabold text-slate-100 cursor-pointer transition">☄️ Asteroid</button>
+                <button type="button" data-weapon="laser" class="weapon-btn border border-slate-600 bg-slate-900/85 rounded-2xl px-3 py-1.5 text-xs font-extrabold text-slate-100 cursor-pointer transition">🔦 Orbital Laser</button>
+                <button type="button" data-weapon="missile" class="weapon-btn border border-slate-600 bg-slate-900/85 rounded-2xl px-3 py-1.5 text-xs font-extrabold text-slate-100 cursor-pointer transition">🚀 Nuke Salvo</button>
+                <button type="button" data-weapon="freeze" class="weapon-btn border border-slate-600 bg-slate-900/85 rounded-2xl px-3 py-1.5 text-xs font-extrabold text-slate-100 cursor-pointer transition">❄️ Ice Ray</button>
+                <button type="button" data-weapon="blackhole" class="weapon-btn border border-slate-600 bg-slate-900/85 rounded-2xl px-3 py-1.5 text-xs font-extrabold text-slate-100 cursor-pointer transition">🌀 Black Hole</button>
+                <button type="button" data-weapon="mooncrash" class="weapon-btn border border-amber-500/70 bg-amber-950/70 rounded-2xl px-3 py-1.5 text-xs font-extrabold text-amber-300 cursor-pointer transition">🌕 Moon Crash</button>
+                <button type="button" data-weapon="heal" class="weapon-btn border border-emerald-500/70 bg-emerald-950/70 rounded-2xl px-3 py-1.5 text-xs font-extrabold text-emerald-300 cursor-pointer transition">🌱 Terra-Heal</button>
             </div>
 
-            <!-- Sliders for Rotation Speed, Sun Angle & Axial Tilt -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-slate-700/60 text-xs">
-                <label class="flex flex-col gap-1">
-                    <div class="flex justify-between font-bold text-slate-300">
-                        <span>Spin Speed</span>
-                        <span id="lbl-speed" class="text-sky-400">1.0x</span>
+            <!-- Layer Toggles & Sliders -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-slate-700/60 text-xs items-center">
+                <button type="button" id="btn-clouds" class="toggle-pill active border border-slate-600 rounded-full px-3 py-1.5 text-[11px] font-extrabold cursor-pointer transition">☁️ Clouds: ON</button>
+                <button type="button" id="btn-atmo" class="toggle-pill active border border-slate-600 rounded-full px-3 py-1.5 text-[11px] font-extrabold cursor-pointer transition">✨ Atmo: ON</button>
+
+                <label class="flex flex-col gap-0.5">
+                    <div class="flex justify-between font-bold text-slate-300 text-[11px]">
+                        <span>Blast Yield</span>
+                        <span id="lbl-yield" class="text-rose-400">1.0x</span>
                     </div>
-                    <input id="slider-speed" type="range" min="0" max="5" step="0.1" value="1.0" class="w-full cursor-pointer">
+                    <input id="slider-yield" type="range" min="0.5" max="2.5" step="0.25" value="1.0" class="w-full cursor-pointer">
                 </label>
 
-                <label class="flex flex-col gap-1">
-                    <div class="flex justify-between font-bold text-slate-300">
-                        <span>Sun Longitude</span>
+                <label class="flex flex-col gap-0.5">
+                    <div class="flex justify-between font-bold text-slate-300 text-[11px]">
+                        <span>Spin Speed</span>
+                        <span id="lbl-speed" class="text-sky-400">0.6x</span>
+                    </div>
+                    <input id="slider-speed" type="range" min="0" max="4" step="0.1" value="0.6" class="w-full cursor-pointer">
+                </label>
+
+                <label class="flex flex-col gap-0.5 col-span-2 sm:col-span-1">
+                    <div class="flex justify-between font-bold text-slate-300 text-[11px]">
+                        <span>Sun Angle</span>
                         <span id="lbl-sun" class="text-amber-400">35°</span>
                     </div>
                     <input id="slider-sun" type="range" min="0" max="360" step="1" value="35" class="w-full cursor-pointer">
-                </label>
-
-                <label class="flex flex-col gap-1">
-                    <div class="flex justify-between font-bold text-slate-300">
-                        <span>Axial Tilt</span>
-                        <span id="lbl-tilt" class="text-emerald-400">23.4°</span>
-                    </div>
-                    <input id="slider-tilt" type="range" min="0" max="45" step="0.5" value="23.4" class="w-full cursor-pointer">
                 </label>
             </div>
         </div>
@@ -153,7 +169,79 @@
         container.appendChild(renderer.domElement);
 
         // =========================================================================
-        // 2. PROCEDURAL PLANETARY TEXTURES (NO EXTERNAL IMAGE LINKS)
+        // 2. WEB AUDIO API SCI-FI WEAPON SOUND EFFECTS
+        // =========================================================================
+        let sfxMuted = false;
+        let audioCtx = null;
+
+        function getAudio() {
+            if (sfxMuted) return null;
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playExplosionSFX(power = 1.0) {
+            const ac = getAudio();
+            if (!ac) return;
+            const now = ac.currentTime;
+            const dur = 0.45 * Math.min(1.6, power);
+
+            // Low seismic boom
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(110, now);
+            osc.frequency.exponentialRampToValueAtTime(24, now + dur);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + dur);
+
+            // White noise blast crackle
+            const bufSize = Math.floor(ac.sampleRate * dur);
+            const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.35));
+            const noise = ac.createBufferSource();
+            noise.buffer = buf;
+            const filter = ac.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(900, now);
+            filter.frequency.exponentialRampToValueAtTime(120, now + dur);
+            const nGain = ac.createGain();
+            nGain.gain.setValueAtTime(0.22, now);
+            nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(ac.destination);
+            noise.start(now);
+        }
+
+        function playBeamSFX(freqStart = 680, freqEnd = 220, type = 'sawtooth') {
+            const ac = getAudio();
+            if (!ac) return;
+            const now = ac.currentTime;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freqStart, now);
+            osc.frequency.exponentialRampToValueAtTime(freqEnd, now + 0.14);
+            gain.gain.setValueAtTime(0.07, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + 0.15);
+        }
+
+        // =========================================================================
+        // 3. PROCEDURAL & DYNAMICALLY DEFORMABLE PLANETARY TEXTURES
         // =========================================================================
         function pseudoNoise2D(x, y) {
             const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
@@ -352,7 +440,17 @@
             }
             cCtx.putImageData(cImg, 0, 0);
 
+            // Save clean pristine snapshots so "Restore Earth" or "Terra-Heal" can rebuild the surface
+            const cleanDiffuse = dCtx.getImageData(0, 0, width, height);
+            const cleanBump = bCtx.getImageData(0, 0, width, height);
+            const cleanNight = nCtx.getImageData(0, 0, width, height);
+            const cleanCloud = cCtx.getImageData(0, 0, width, height);
+
             return {
+                width,
+                height,
+                dCtx, bCtx, nCtx, cCtx,
+                cleanDiffuse, cleanBump, cleanNight, cleanCloud,
                 diffuseMap: new THREE.CanvasTexture(diffuseCanvas),
                 bumpMap: new THREE.CanvasTexture(bumpCanvas),
                 nightMap: new THREE.CanvasTexture(nightCanvas),
@@ -362,6 +460,8 @@
 
         const textures = createPlanetTextures();
 
+        // =========================================================================
+        // 4. BUILD EARTH SYSTEM, ATMOSPHERE, MOON & STARFIELD
         // =========================================================================
         // 3. BUILD EARTH SYSTEM, ATMOSPHERE, MOON, ISS & STARFIELD
         // =========================================================================
@@ -411,20 +511,20 @@
         const earthMat = new THREE.MeshPhongMaterial({
             map: textures.diffuseMap,
             bumpMap: textures.bumpMap,
-            bumpScale: 0.14,
+            bumpScale: 0.22,
             specular: new THREE.Color(0x38bdf8),
             shininess: 22
         });
         const earthMesh = new THREE.Mesh(earthGeo, earthMat);
         earthTiltGroup.add(earthMesh);
 
-        // City Lights Overlay Sphere
+        // Glowing Magma / City Lights Overlay Sphere
         const nightMesh = new THREE.Mesh(
             new THREE.SphereGeometry(EARTH_RADIUS + 0.015, 64, 64),
             new THREE.MeshBasicMaterial({
                 map: textures.nightMap,
                 transparent: true,
-                opacity: 0.85,
+                opacity: 0.95,
                 blending: THREE.AdditiveBlending
             })
         );
@@ -436,29 +536,20 @@
             new THREE.MeshLambertMaterial({
                 map: textures.cloudMap,
                 transparent: true,
-                opacity: 0.88,
+                opacity: 0.85,
                 depthWrite: false
             })
         );
         earthTiltGroup.add(cloudMesh);
 
-        // Latitude / Longitude Wireframe Grid
-        const gridMesh = new THREE.Mesh(
-            new THREE.SphereGeometry(EARTH_RADIUS + 0.09, 24, 18),
-            new THREE.MeshBasicMaterial({
-                color: 0x38bdf8,
-                wireframe: true,
-                transparent: true,
-                opacity: 0.18
-            })
-        );
-        gridMesh.visible = false;
-        earthMesh.add(gridMesh);
-
         // Atmospheric Fresnel Glow Halo
+        const atmoUniforms = {
+            glowColor: { value: new THREE.Color(0.22, 0.68, 1.0) }
+        };
         const atmosphereMesh = new THREE.Mesh(
-            new THREE.SphereGeometry(EARTH_RADIUS + 0.28, 64, 64),
+            new THREE.SphereGeometry(EARTH_RADIUS + 0.3, 64, 64),
             new THREE.ShaderMaterial({
+                uniforms: atmoUniforms,
                 transparent: true,
                 side: THREE.BackSide,
                 blending: THREE.AdditiveBlending,
@@ -470,123 +561,487 @@
                     }
                 `,
                 fragmentShader: `
+                    uniform vec3 glowColor;
                     varying vec3 vNormal;
                     void main() {
                         float intensity = pow(0.66 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
-                        gl_FragColor = vec4(0.22, 0.68, 1.0, 1.0) * intensity * 1.45;
+                        gl_FragColor = vec4(glowColor, 1.0) * intensity * 1.45;
                     }
                 `
             })
         );
         earthTiltGroup.add(atmosphereMesh);
 
-        // Interactive Geographic Hotspot Pins on Earth
-        const hotspotMeshes = [];
-        const HOTSPOTS = [
-            {
-                name: 'Amazon Rainforest',
-                lat: -3.4, lon: -62.2,
-                desc: 'Earth’s largest tropical rainforest basin, producing vast moisture plumes and housing 10% of known species.'
-            },
-            {
-                name: 'Sahara Desert',
-                lat: 23.4, lon: 13.0,
-                desc: 'The largest hot desert on Earth, spanning 9.2 million km² across North Africa.'
-            },
-            {
-                name: 'Himalayas & Tibetan Plateau',
-                lat: 28.0, lon: 86.9,
-                desc: 'Home to Mount Everest (8,849 m) and the world’s highest mountain range.'
-            },
-            {
-                name: 'Pacific Ring of Fire (Tokyo)',
-                lat: 35.6, lon: 139.7,
-                desc: 'Major Pacific coastal metropolis situated along active tectonic plate boundaries.'
-            },
-            {
-                name: 'North America (Texas / Gulf Coast)',
-                lat: 31.1, lon: -96.6,
-                desc: 'Heartland of North America bordering the warm waters of the Gulf of Mexico.'
-            }
-        ];
-
-        function latLonToVec3(lat, lon, radius) {
-            const phi = THREE.MathUtils.degToRad(90 - lat);
-            const theta = THREE.MathUtils.degToRad(lon + 180);
-            return new THREE.Vector3(
-                -radius * Math.sin(phi) * Math.cos(theta),
-                radius * Math.cos(phi),
-                radius * Math.sin(phi) * Math.sin(theta)
-            );
-        }
-
-        HOTSPOTS.forEach(spot => {
-            const pin = new THREE.Mesh(
-                new THREE.SphereGeometry(0.13, 12, 12),
-                new THREE.MeshBasicMaterial({ color: 0x34d399 })
-            );
-            const pos = latLonToVec3(spot.lat, spot.lon, EARTH_RADIUS + 0.11);
-            pin.position.copy(pos);
-            pin.userData = spot;
-            earthMesh.add(pin);
-            hotspotMeshes.push(pin);
-        });
-
-        // International Space Station (ISS) in Low Earth Orbit
-        const issGroup = new THREE.Group();
-        const issCore = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.08, 0.08, 0.55, 8),
-            new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.7, roughness: 0.2 })
-        );
-        issCore.rotation.z = Math.PI / 2;
-        issGroup.add(issCore);
-
-        const solarPanelMat = new THREE.MeshStandardMaterial({
-            color: 0x1d4ed8,
-            emissive: 0x1e3a8a,
-            emissiveIntensity: 0.4,
-            metalness: 0.8,
-            roughness: 0.2
-        });
-        [-0.36, 0.36].forEach(px => {
-            const panel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.75), solarPanelMat);
-            panel.position.x = px;
-            issGroup.add(panel);
-        });
-        scene.add(issGroup);
-
-        // Orbiting Moon
+        // Orbiting Moon (also used for Moon Crash weapon!)
         const moonMesh = new THREE.Mesh(
             new THREE.SphereGeometry(1.35, 36, 36),
             new THREE.MeshStandardMaterial({
                 color: 0xcbd5e1,
                 bumpMap: textures.bumpMap,
-                bumpScale: 0.06,
+                bumpScale: 0.08,
                 roughness: 0.9
             })
         );
         scene.add(moonMesh);
 
+        // Continuous Orbital Laser Beam Visual
+        const laserBeamGeo = new THREE.CylinderGeometry(0.09, 0.18, 1, 12);
+        laserBeamGeo.translate(0, 0.5, 0);
+        laserBeamGeo.rotateX(Math.PI / 2);
+        const laserBeamMesh = new THREE.Mesh(
+            laserBeamGeo,
+            new THREE.MeshBasicMaterial({
+                color: 0xff2a55,
+                transparent: true,
+                opacity: 0.9,
+                blending: THREE.AdditiveBlending
+            })
+        );
+        laserBeamMesh.visible = false;
+        scene.add(laserBeamMesh);
+
         // =========================================================================
-        // 4. MOUSE & TOUCH 360° CAMERA ORBIT + RAYCASTING
+        // 5. PLANETARY DESTRUCTION ENGINE (CRATERS, MAGMA, PROJECTILES, SHOCKWAVES)
         // =========================================================================
-        let camFocusMode = 'earth'; // 'earth' | 'iss' | 'moon'
+        let activeWeapon = 'asteroid';
+        let blastYield = 1.0;
+        let planetIntegrity = 100.0;
+        let planetPopulation = 8.10; // Billions
+        let impactCount = 0;
+        let cameraShake = 0;
+        let planetAnnihilated = false;
+
+        const projectiles = [];
+        const explosions = [];
+        const blackHoles = [];
+        let moonCrashActive = false;
+
+        const WEAPON_INFO = {
+            asteroid: {
+                title: '☄️ Asteroid Strike Equipped',
+                desc: 'Click anywhere on Earth to hurl a blazing tectonic asteroid that carves glowing magma craters.'
+            },
+            laser: {
+                title: '🔦 Orbital Death-Laser Equipped',
+                desc: 'Click & hold across the planet surface to slice glowing molten trenches through continents and oceans!'
+            },
+            missile: {
+                title: '🚀 Thermonuclear Salvo Equipped',
+                desc: 'Launches a 5-warhead MIRV cluster that blankets an entire hemisphere in nuclear fireballs.'
+            },
+            freeze: {
+                title: '❄️ Cryo Freeze Ray Equipped',
+                desc: 'Flash-freezes oceans, clouds, and magma craters into solid glacial ice sheets.'
+            },
+            blackhole: {
+                title: '🌀 Singularity Black Hole Equipped',
+                desc: 'Spawns a gravitational vortex in orbit that tears fiery magma chunks and debris out of the Earth!'
+            },
+            mooncrash: {
+                title: '🌕 Cataclysmic Moon Crash Equipped',
+                desc: 'De-orbits the Moon straight into Earth’s core for a planetary extinction shockwave!'
+            },
+            heal: {
+                title: '🌱 Terra-Heal Beam Equipped',
+                desc: 'Click & drag over damaged craters to regrow lush green forests, blue oceans, and atmospheres.'
+            }
+        };
+
+        // Paint crater, scorch, magma glow, ice, or healing directly onto Earth's UV textures
+        function applySurfaceEffect(uv, radiusPx, mode) {
+            const cx = Math.floor(uv.x * textures.width);
+            const cy = Math.floor((1 - uv.y) * textures.height);
+            const r = Math.max(4, Math.round(radiusPx * blastYield));
+
+            if (mode === 'heal') {
+                // Restore circular patch from pristine snapshot
+                const x0 = Math.max(0, cx - r);
+                const y0 = Math.max(0, cy - r);
+                const w = Math.min(textures.width - x0, r * 2);
+                const h = Math.min(textures.height - y0, r * 2);
+                if (w > 0 && h > 0) {
+                    textures.dCtx.putImageData(textures.cleanDiffuse, 0, 0, x0, y0, w, h);
+                    textures.bCtx.putImageData(textures.cleanBump, 0, 0, x0, y0, w, h);
+                    textures.nCtx.putImageData(textures.cleanNight, 0, 0, x0, y0, w, h);
+                    textures.cCtx.putImageData(textures.cleanCloud, 0, 0, x0, y0, w, h);
+                }
+            } else if (mode === 'freeze') {
+                // Glacial blue-white freeze zone
+                const grad = textures.dCtx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
+                grad.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
+                grad.addColorStop(0.65, 'rgba(125, 211, 252, 0.85)');
+                grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                textures.dCtx.fillStyle = grad;
+                textures.dCtx.beginPath();
+                textures.dCtx.arc(cx, cy, r, 0, Math.PI * 2);
+                textures.dCtx.fill();
+
+                // Cool down night magma glow
+                textures.nCtx.globalCompositeOperation = 'destination-out';
+                textures.nCtx.beginPath();
+                textures.nCtx.arc(cx, cy, r * 0.9, 0, Math.PI * 2);
+                textures.nCtx.fill();
+                textures.nCtx.globalCompositeOperation = 'source-over';
+            } else {
+                // Scorched obsidian crater rim on diffuse map
+                const dGrad = textures.dCtx.createRadialGradient(cx, cy, r * 0.08, cx, cy, r);
+                dGrad.addColorStop(0, 'rgba(255, 110, 20, 0.95)');
+                dGrad.addColorStop(0.45, 'rgba(38, 22, 18, 0.94)');
+                dGrad.addColorStop(0.8, 'rgba(20, 18, 22, 0.78)');
+                dGrad.addColorStop(1, 'rgba(15, 15, 18, 0)');
+                textures.dCtx.fillStyle = dGrad;
+                textures.dCtx.beginPath();
+                textures.dCtx.arc(cx, cy, r, 0, Math.PI * 2);
+                textures.dCtx.fill();
+
+                // Carve deep crater depression in bump map
+                const bGrad = textures.bCtx.createRadialGradient(cx, cy, 0, cx, cy, r);
+                bGrad.addColorStop(0, 'rgba(10, 10, 10, 0.95)');
+                bGrad.addColorStop(0.75, 'rgba(245, 245, 245, 0.85)');
+                bGrad.addColorStop(1, 'rgba(128, 128, 128, 0)');
+                textures.bCtx.fillStyle = bGrad;
+                textures.bCtx.beginPath();
+                textures.bCtx.arc(cx, cy, r, 0, Math.PI * 2);
+                textures.bCtx.fill();
+
+                // Glowing molten lava core on emissive night layer
+                const nGrad = textures.nCtx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.78);
+                nGrad.addColorStop(0, 'rgba(255, 240, 120, 1)');
+                nGrad.addColorStop(0.45, 'rgba(255, 85, 10, 0.95)');
+                nGrad.addColorStop(1, 'rgba(180, 20, 0, 0)');
+                textures.nCtx.fillStyle = nGrad;
+                textures.nCtx.beginPath();
+                textures.nCtx.arc(cx, cy, r * 0.78, 0, Math.PI * 2);
+                textures.nCtx.fill();
+
+                // Vaporize clouds above blast
+                textures.cCtx.globalCompositeOperation = 'destination-out';
+                textures.cCtx.beginPath();
+                textures.cCtx.arc(cx, cy, r * 1.15, 0, Math.PI * 2);
+                textures.cCtx.fill();
+                textures.cCtx.globalCompositeOperation = 'source-over';
+            }
+
+            textures.diffuseMap.needsUpdate = true;
+            textures.bumpMap.needsUpdate = true;
+            textures.nightMap.needsUpdate = true;
+            textures.cloudMap.needsUpdate = true;
+        }
+
+        function registerDamage(damagePct, popLossBillions) {
+            impactCount++;
+            planetIntegrity = Math.max(0, planetIntegrity - damagePct * blastYield);
+            planetPopulation = Math.max(0, planetPopulation - popLossBillions * blastYield);
+
+            // Shift atmosphere color from cool sky blue toward fiery orange/red as planet destabilizes
+            const damageRatio = 1 - planetIntegrity / 100;
+            atmoUniforms.glowColor.value.setRGB(
+                0.22 + damageRatio * 0.75,
+                0.68 - damageRatio * 0.45,
+                1.0 - damageRatio * 0.88
+            );
+
+            updateTelemetryHUD();
+
+            if (planetIntegrity <= 0 && !planetAnnihilated) {
+                triggerPlanetaryAnnihilation();
+            }
+        }
+
+        function triggerPlanetaryAnnihilation() {
+            planetAnnihilated = true;
+            cameraShake = 1.6;
+            playExplosionSFX(2.2);
+            earthMesh.visible = false;
+            cloudMesh.visible = false;
+            atmosphereMesh.visible = false;
+
+            // Spawn 160 fiery molten core fragments flying into space
+            for (let i = 0; i < 160; i++) {
+                const isCore = i < 45;
+                const frag = new THREE.Mesh(
+                    new THREE.DodecahedronGeometry(isCore ? 0.45 + Math.random() * 0.4 : 0.25 + Math.random() * 0.35, 0),
+                    new THREE.MeshBasicMaterial({ color: isCore ? 0xfacc15 : (i % 2 === 0 ? 0xf97316 : 0x475569) })
+                );
+                const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+                frag.position.copy(dir.clone().multiplyScalar(Math.random() * EARTH_RADIUS));
+                scene.add(frag);
+                explosions.push({
+                    mesh: frag,
+                    vel: dir.multiplyScalar(4 + Math.random() * 14),
+                    life: 5.5,
+                    maxLife: 5.5,
+                    isRing: false
+                });
+            }
+
+            document.getElementById('info-title').textContent = '💥 PLANET ANNIHILATED!';
+            document.getElementById('info-desc').textContent = 'Earth’s crust and core have shattered! Click "Restore Earth" in the top-right to rebuild the planet.';
+        }
+
+        function restorePlanet() {
+            planetAnnihilated = false;
+            moonCrashActive = false;
+            planetIntegrity = 100.0;
+            planetPopulation = 8.10;
+            impactCount = 0;
+            cameraShake = 0;
+
+            earthMesh.visible = true;
+            cloudMesh.visible = true;
+            atmosphereMesh.visible = true;
+            moonMesh.scale.setScalar(1);
+
+            textures.dCtx.putImageData(textures.cleanDiffuse, 0, 0);
+            textures.bCtx.putImageData(textures.cleanBump, 0, 0);
+            textures.nCtx.putImageData(textures.cleanNight, 0, 0);
+            textures.cCtx.putImageData(textures.cleanCloud, 0, 0);
+
+            textures.diffuseMap.needsUpdate = true;
+            textures.bumpMap.needsUpdate = true;
+            textures.nightMap.needsUpdate = true;
+            textures.cloudMap.needsUpdate = true;
+
+            atmoUniforms.glowColor.value.setRGB(0.22, 0.68, 1.0);
+            document.getElementById('btn-clouds').classList.add('active');
+            document.getElementById('btn-clouds').textContent = '☁️ Clouds: ON';
+            document.getElementById('btn-atmo').classList.add('active');
+            document.getElementById('btn-atmo').textContent = '✨ Atmo: ON';
+
+            // Clear active projectiles & black holes
+            projectiles.forEach(p => scene.remove(p.mesh));
+            projectiles.length = 0;
+            blackHoles.forEach(bh => scene.remove(bh.group));
+            blackHoles.length = 0;
+
+            updateTelemetryHUD();
+            const info = WEAPON_INFO[activeWeapon];
+            document.getElementById('info-title').textContent = info.title;
+            document.getElementById('info-desc').textContent = info.desc;
+        }
+
+        function updateTelemetryHUD() {
+            const intEl = document.getElementById('stat-integrity');
+            intEl.textContent = `${planetIntegrity.toFixed(1)}%`;
+            intEl.className = planetIntegrity > 50
+                ? 'text-xs font-extrabold text-emerald-400'
+                : planetIntegrity > 20
+                    ? 'text-xs font-extrabold text-amber-400'
+                    : 'text-xs font-extrabold text-rose-500';
+
+            document.getElementById('stat-pop').textContent = `${planetPopulation.toFixed(2)} B`;
+            document.getElementById('stat-impacts').textContent = impactCount;
+        }
+
+        function spawnImpactExplosion(worldPos, colorHex, scale = 1.0) {
+            const s = scale * blastYield;
+            // Expanding 3D Shockwave Ring
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(0.15, 0.42, 32),
+                new THREE.MeshBasicMaterial({
+                    color: colorHex,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.95,
+                    blending: THREE.AdditiveBlending
+                })
+            );
+            ring.position.copy(worldPos).multiplyScalar(1.015);
+            ring.lookAt(worldPos.clone().multiplyScalar(2));
+            scene.add(ring);
+            explosions.push({ mesh: ring, vel: new THREE.Vector3(), life: 0.65, maxLife: 0.65, isRing: true, growth: 6.5 * s });
+
+            // Fiery Debris Sparks
+            const normal = worldPos.clone().normalize();
+            const count = Math.round(18 * s);
+            for (let i = 0; i < count; i++) {
+                const spark = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.14, 0.14, 0.14),
+                    new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? colorHex : 0xfef08a })
+                );
+                spark.position.copy(worldPos);
+                const spread = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(6.5);
+                const vel = normal.clone().multiplyScalar(4 + Math.random() * 6).add(spread);
+                scene.add(spark);
+                explosions.push({ mesh: spark, vel, life: 0.85, maxLife: 0.85, isRing: false });
+            }
+        }
+
+        function launchProjectileAt(hitPoint, weaponType) {
+            const normal = hitPoint.clone().normalize();
+            const spawnPos = normal.clone().multiplyScalar(EARTH_RADIUS + 14);
+
+            if (weaponType === 'asteroid') {
+                const rock = new THREE.Mesh(
+                    new THREE.DodecahedronGeometry(0.45 * blastYield, 1),
+                    new THREE.MeshStandardMaterial({
+                        color: 0x7c2d12,
+                        emissive: 0xea580c,
+                        emissiveIntensity: 0.85,
+                        roughness: 0.8
+                    })
+                );
+                rock.position.copy(spawnPos);
+                scene.add(rock);
+                projectiles.push({ mesh: rock, target: hitPoint.clone(), speed: 24, type: 'asteroid' });
+                playBeamSFX(280, 110, 'triangle');
+            } else if (weaponType === 'missile') {
+                // Launch 5 MIRV nuclear warheads in a spread
+                for (let m = 0; m < 5; m++) {
+                    const offset = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(2.4);
+                    const targetPt = hitPoint.clone().add(offset).normalize().multiplyScalar(EARTH_RADIUS);
+                    const warhead = new THREE.Mesh(
+                        new THREE.ConeGeometry(0.16, 0.65, 8),
+                        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+                    );
+                    const start = spawnPos.clone().add(offset.multiplyScalar(2.5));
+                    warhead.position.copy(start);
+                    warhead.lookAt(targetPt);
+                    warhead.rotateX(Math.PI / 2);
+                    scene.add(warhead);
+                    projectiles.push({ mesh: warhead, target: targetPt, speed: 20 + m * 2, type: 'missile' });
+                }
+                playBeamSFX(520, 190, 'sawtooth');
+            }
+        }
+
+        function spawnBlackHoleAt(hitPoint) {
+            const pos = hitPoint.clone().normalize().multiplyScalar(EARTH_RADIUS + 2.4);
+            const bhGroup = new THREE.Group();
+            bhGroup.position.copy(pos);
+            bhGroup.lookAt(0, 0, 0);
+
+            const core = new THREE.Mesh(
+                new THREE.SphereGeometry(0.75 * blastYield, 24, 24),
+                new THREE.MeshBasicMaterial({ color: 0x000000 })
+            );
+            bhGroup.add(core);
+
+            const disk = new THREE.Mesh(
+                new THREE.RingGeometry(0.85 * blastYield, 2.1 * blastYield, 36),
+                new THREE.MeshBasicMaterial({
+                    color: 0xa855f7,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.9,
+                    blending: THREE.AdditiveBlending
+                })
+            );
+            bhGroup.add(disk);
+            scene.add(bhGroup);
+
+            blackHoles.push({ group: bhGroup, disk, life: 6.5, tickTimer: 0 });
+            playBeamSFX(160, 45, 'sine');
+        }
+
+        // =========================================================================
+        // 6. MOUSE & TOUCH: TARGET EARTH WITH WEAPONS OR ORBIT 360°
+        // =========================================================================
+        let camFocusMode = 'earth';
         let camSpherical = { radius: 21, theta: 0.4, phi: Math.PI / 2 - 0.25 };
-        let isDragging = false;
+        let isOrbitDragging = false;
+        let isFiringHold = false;
+        let lastHoldFireTime = 0;
         let prevPointer = { x: 0, y: 0 };
-        let downPointer = { x: 0, y: 0 };
 
         const raycaster = new THREE.Raycaster();
         const pointerNDC = new THREE.Vector2();
 
+        function raycastEarth(clientX, clientY) {
+            if (planetAnnihilated) return null;
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointerNDC, camera);
+            const hits = raycaster.intersectObject(earthMesh, false);
+            return hits.length > 0 ? hits[0] : null;
+        }
+
+        function fireInstantOrPointWeapon(hit, isContinuous = false) {
+            if (!hit || planetAnnihilated) return;
+
+            if (activeWeapon === 'laser') {
+                laserBeamMesh.visible = true;
+                const origin = camera.position.clone().add(new THREE.Vector3(0, -1.5, 0));
+                const dist = origin.distanceTo(hit.point);
+                laserBeamMesh.position.copy(origin);
+                laserBeamMesh.lookAt(hit.point);
+                laserBeamMesh.scale.set(blastYield, blastYield, dist);
+
+                applySurfaceEffect(hit.uv, 16, 'scorch');
+                spawnImpactExplosion(hit.point, 0xff2a55, 0.55);
+                registerDamage(0.85, 0.08);
+                cameraShake = Math.max(cameraShake, 0.14);
+                playBeamSFX(760, 310, 'sawtooth');
+            } else if (activeWeapon === 'freeze') {
+                laserBeamMesh.visible = true;
+                laserBeamMesh.material.color.setHex(0x38bdf8);
+                const origin = camera.position.clone().add(new THREE.Vector3(0, -1.5, 0));
+                const dist = origin.distanceTo(hit.point);
+                laserBeamMesh.position.copy(origin);
+                laserBeamMesh.lookAt(hit.point);
+                laserBeamMesh.scale.set(blastYield, blastYield, dist);
+
+                applySurfaceEffect(hit.uv, 26, 'freeze');
+                spawnImpactExplosion(hit.point, 0x7dd3fc, 0.5);
+                playBeamSFX(920, 640, 'sine');
+            } else if (activeWeapon === 'heal') {
+                laserBeamMesh.visible = true;
+                laserBeamMesh.material.color.setHex(0x34d399);
+                const origin = camera.position.clone().add(new THREE.Vector3(0, -1.5, 0));
+                const dist = origin.distanceTo(hit.point);
+                laserBeamMesh.position.copy(origin);
+                laserBeamMesh.lookAt(hit.point);
+                laserBeamMesh.scale.set(blastYield, blastYield, dist);
+
+                applySurfaceEffect(hit.uv, 28, 'heal');
+                planetIntegrity = Math.min(100, planetIntegrity + 1.2 * blastYield);
+                planetPopulation = Math.min(8.10, planetPopulation + 0.09 * blastYield);
+                updateTelemetryHUD();
+                playBeamSFX(420, 840, 'triangle');
+            } else if (!isContinuous) {
+                if (activeWeapon === 'asteroid' || activeWeapon === 'missile') {
+                    launchProjectileAt(hit.point, activeWeapon);
+                } else if (activeWeapon === 'blackhole') {
+                    spawnBlackHoleAt(hit.point);
+                } else if (activeWeapon === 'mooncrash' && !moonCrashActive) {
+                    moonCrashActive = true;
+                    playBeamSFX(140, 35, 'sawtooth');
+                }
+            }
+        }
+
         renderer.domElement.addEventListener('pointerdown', (e) => {
-            isDragging = true;
             prevPointer = { x: e.clientX, y: e.clientY };
-            downPointer = { x: e.clientX, y: e.clientY };
+            const hit = raycastEarth(e.clientX, e.clientY);
+
+            if (hit) {
+                isFiringHold = true;
+                isOrbitDragging = false;
+                if (activeWeapon === 'laser') laserBeamMesh.material.color.setHex(0xff2a55);
+                fireInstantOrPointWeapon(hit, false);
+            } else {
+                isOrbitDragging = true;
+                isFiringHold = false;
+            }
         });
 
         window.addEventListener('pointermove', (e) => {
-            if (!isDragging) return;
+            if (isFiringHold) {
+                const now = performance.now();
+                if (now - lastHoldFireTime > 45) {
+                    lastHoldFireTime = now;
+                    const hit = raycastEarth(e.clientX, e.clientY);
+                    if (hit) {
+                        fireInstantOrPointWeapon(hit, true);
+                    } else {
+                        laserBeamMesh.visible = false;
+                    }
+                }
+                return;
+            }
+
+            if (!isOrbitDragging) return;
             const dx = e.clientX - prevPointer.x;
             const dy = e.clientY - prevPointer.y;
             prevPointer = { x: e.clientX, y: e.clientY };
@@ -599,41 +1054,47 @@
             );
         });
 
-        window.addEventListener('pointerup', (e) => {
-            if (!isDragging) return;
-            isDragging = false;
-
-            const moveDist = Math.hypot(e.clientX - downPointer.x, e.clientY - downPointer.y);
-            if (moveDist < 6) {
-                const rect = renderer.domElement.getBoundingClientRect();
-                pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-                pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-                raycaster.setFromCamera(pointerNDC, camera);
-                const hits = raycaster.intersectObjects(hotspotMeshes, false);
-                if (hits.length > 0) {
-                    const spot = hits[0].object.userData;
-                    showInfoBanner(`📍 ${spot.name} (${spot.lat}°, ${spot.lon}°)`, spot.desc);
-                }
-            }
+        window.addEventListener('pointerup', () => {
+            isOrbitDragging = false;
+            isFiringHold = false;
+            laserBeamMesh.visible = false;
         });
 
         renderer.domElement.addEventListener('wheel', (e) => {
             e.preventDefault();
-            const minR = camFocusMode === 'iss' ? 2.5 : camFocusMode === 'moon' ? 4.0 : 8.5;
+            const minR = camFocusMode === 'moon' ? 4.0 : 8.5;
             camSpherical.radius = THREE.MathUtils.clamp(camSpherical.radius + e.deltaY * 0.012, minR, 65);
         }, { passive: false });
 
-        function showInfoBanner(title, desc) {
-            document.getElementById('info-title').textContent = title;
-            document.getElementById('info-desc').textContent = desc;
-            document.getElementById('info-banner').classList.remove('hidden');
-        }
+        // =========================================================================
+        // 7. UI CONTROLS & WEAPON BUTTON LISTENERS
+        // =========================================================================
+        let spinSpeed = 0.6;
 
-        // =========================================================================
-        // 5. UI CONTROLS & EVENT LISTENERS
-        // =========================================================================
-        let isPaused = false;
-        let spinSpeed = 1.0;
+        document.querySelectorAll('.weapon-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.weapon-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeWeapon = btn.dataset.weapon;
+
+                const info = WEAPON_INFO[activeWeapon];
+                document.getElementById('info-title').textContent = info.title;
+                document.getElementById('info-desc').textContent = info.desc;
+                document.getElementById('info-banner').classList.remove('hidden');
+
+                if (activeWeapon === 'mooncrash' && !moonCrashActive && !planetAnnihilated) {
+                    moonCrashActive = true;
+                    playBeamSFX(140, 35, 'sawtooth');
+                }
+            });
+        });
+
+        document.getElementById('btn-reset-planet').addEventListener('click', restorePlanet);
+
+        document.getElementById('btn-mute').addEventListener('click', (e) => {
+            sfxMuted = !sfxMuted;
+            e.target.textContent = sfxMuted ? '🔇 MUTED' : '🔊 SFX';
+        });
 
         document.getElementById('info-close').addEventListener('click', () => {
             document.getElementById('info-banner').classList.add('hidden');
@@ -645,28 +1106,15 @@
             e.target.textContent = cloudMesh.visible ? '☁️ Clouds: ON' : '☁️ Clouds: OFF';
         });
 
-        document.getElementById('btn-lights').addEventListener('click', (e) => {
-            nightMesh.visible = !nightMesh.visible;
-            e.target.classList.toggle('active', nightMesh.visible);
-            e.target.textContent = nightMesh.visible ? '🌃 City Lights: ON' : '🌃 City Lights: OFF';
-        });
-
         document.getElementById('btn-atmo').addEventListener('click', (e) => {
             atmosphereMesh.visible = !atmosphereMesh.visible;
             e.target.classList.toggle('active', atmosphereMesh.visible);
-            e.target.textContent = atmosphereMesh.visible ? '✨ Atmosphere: ON' : '✨ Atmosphere: OFF';
+            e.target.textContent = atmosphereMesh.visible ? '✨ Atmo: ON' : '✨ Atmo: OFF';
         });
 
-        document.getElementById('btn-grid').addEventListener('click', (e) => {
-            gridMesh.visible = !gridMesh.visible;
-            e.target.classList.toggle('active', gridMesh.visible);
-            e.target.textContent = gridMesh.visible ? '🌐 Lat/Lon Grid: ON' : '🌐 Lat/Lon Grid: OFF';
-        });
-
-        document.getElementById('btn-pause').addEventListener('click', (e) => {
-            isPaused = !isPaused;
-            e.target.classList.toggle('active', isPaused);
-            e.target.textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+        document.getElementById('slider-yield').addEventListener('input', (e) => {
+            blastYield = parseFloat(e.target.value);
+            document.getElementById('lbl-yield').textContent = `${blastYield.toFixed(2)}x`;
         });
 
         document.getElementById('slider-speed').addEventListener('input', (e) => {
@@ -681,26 +1129,10 @@
             sunLight.position.set(Math.cos(rad) * 34, 6, Math.sin(rad) * 34);
         });
 
-        document.getElementById('slider-tilt').addEventListener('input', (e) => {
-            const tiltDeg = parseFloat(e.target.value);
-            document.getElementById('lbl-tilt').textContent = `${tiltDeg.toFixed(1)}°`;
-            document.getElementById('stat-tilt').textContent = `${tiltDeg.toFixed(1)}°`;
-            earthTiltGroup.rotation.z = THREE.MathUtils.degToRad(tiltDeg);
-        });
-
         document.querySelectorAll('.focus-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 camFocusMode = btn.dataset.focus;
-                if (camFocusMode === 'earth') {
-                    camSpherical.radius = 21;
-                    showInfoBanner('🌍 Earth Overview', 'Click any glowing green marker on the globe to inspect major planetary landmarks.');
-                } else if (camFocusMode === 'iss') {
-                    camSpherical.radius = 3.5;
-                    showInfoBanner('🛰️ International Space Station', 'Orbiting at ~408 km altitude at 27,600 km/h (15.5 orbits per day).');
-                } else if (camFocusMode === 'moon') {
-                    camSpherical.radius = 5.5;
-                    showInfoBanner('🌕 The Moon (Luna)', 'Earth’s natural satellite orbiting at an average distance of 384,400 km.');
-                }
+                camSpherical.radius = camFocusMode === 'moon' ? 6.0 : 21;
             });
         });
 
@@ -711,7 +1143,7 @@
         });
 
         // =========================================================================
-        // 6. MAIN ANIMATION LOOP
+        // 8. MAIN ANIMATION & ANNIHILATION LOOP
         // =========================================================================
         let lastTime = 0;
         let simSeconds = 0;
@@ -722,53 +1154,138 @@
             const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
             lastTime = timestamp;
 
-            if (!isPaused) {
-                simSeconds += dt * spinSpeed;
-                earthMesh.rotation.y += 0.18 * spinSpeed * dt;
-                cloudMesh.rotation.y += 0.24 * spinSpeed * dt;
+            simSeconds += dt * spinSpeed;
+            if (!planetAnnihilated) {
+                earthMesh.rotation.y += 0.16 * spinSpeed * dt;
+                cloudMesh.rotation.y += 0.22 * spinSpeed * dt;
             }
 
-            // Update simulated UTC clock display
-            const totalMinutes = Math.floor((simSeconds * 18) % 1440);
-            const hrs = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
-            const mins = String(totalMinutes % 60).padStart(2, '0');
-            document.getElementById('stat-time').textContent = `${hrs}:${mins} UTC`;
+            // Update Incoming Projectiles (Asteroids & MIRV Nukes)
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                const step = p.speed * dt;
+                const dist = p.mesh.position.distanceTo(p.target);
+                if (dist <= step || planetAnnihilated) {
+                    if (!planetAnnihilated) {
+                        // Raycast from space to Earth center to get exact rotated UV at impact moment
+                        const dir = p.target.clone().normalize();
+                        raycaster.set(dir.clone().multiplyScalar(EARTH_RADIUS + 4), dir.clone().negate());
+                        const hit = raycaster.intersectObject(earthMesh, false)[0];
+                        if (hit) {
+                            const craterRadius = p.type === 'missile' ? 28 : 38;
+                            applySurfaceEffect(hit.uv, craterRadius, 'scorch');
+                        }
+                        spawnImpactExplosion(p.target, p.type === 'missile' ? 0xfacc15 : 0xf97316, p.type === 'missile' ? 1.15 : 1.45);
+                        playExplosionSFX(p.type === 'missile' ? 0.9 : 1.35);
+                        cameraShake = Math.max(cameraShake, p.type === 'missile' ? 0.35 : 0.55);
+                        registerDamage(p.type === 'missile' ? 4.2 : 6.8, p.type === 'missile' ? 0.35 : 0.55);
+                    }
+                    scene.remove(p.mesh);
+                    projectiles.splice(i, 1);
+                } else {
+                    const moveDir = p.target.clone().sub(p.mesh.position).normalize();
+                    p.mesh.position.addScaledVector(moveDir, step);
+                    p.mesh.rotation.x += 4 * dt;
+                    p.mesh.rotation.y += 3 * dt;
+                }
+            }
 
-            // Update ISS Orbit (inclined 51.6° Low Earth Orbit)
-            const issAngle = simSeconds * 0.75;
-            const issOrbitR = EARTH_RADIUS + 0.85;
-            issGroup.position.set(
-                Math.cos(issAngle) * issOrbitR,
-                Math.sin(issAngle) * issOrbitR * 0.78,
-                Math.sin(issAngle) * issOrbitR * 0.62
-            );
-            issGroup.lookAt(0, 0, 0);
+            // Update Orbiting Black Holes tearing chunks from Earth
+            for (let i = blackHoles.length - 1; i >= 0; i--) {
+                const bh = blackHoles[i];
+                bh.life -= dt;
+                bh.tickTimer += dt;
+                bh.disk.rotation.z += 6 * dt;
 
-            // Update Moon Orbit
-            const moonAngle = simSeconds * 0.14;
-            const moonOrbitR = 26;
-            moonMesh.position.set(
-                Math.cos(moonAngle) * moonOrbitR,
-                Math.sin(moonAngle) * 2.2,
-                Math.sin(moonAngle) * moonOrbitR
-            );
-            moonMesh.rotation.y = -moonAngle;
+                if (bh.tickTimer > 0.25 && !planetAnnihilated) {
+                    bh.tickTimer = 0;
+                    const dir = bh.group.position.clone().normalize();
+                    raycaster.set(bh.group.position, dir.clone().negate());
+                    const hit = raycaster.intersectObject(earthMesh, false)[0];
+                    if (hit) {
+                        applySurfaceEffect(hit.uv, 22, 'scorch');
+                        registerDamage(2.4, 0.22);
+                        cameraShake = Math.max(cameraShake, 0.22);
 
-            // Smooth Camera Tracking around Earth, ISS, or Moon
-            const focusTarget = camFocusMode === 'iss'
-                ? issGroup.position
-                : camFocusMode === 'moon'
-                    ? moonMesh.position
-                    : new THREE.Vector3(0, 0, 0);
+                        // Pull glowing magma chunk into black hole
+                        const chunk = new THREE.Mesh(
+                            new THREE.DodecahedronGeometry(0.18, 0),
+                            new THREE.MeshBasicMaterial({ color: 0xf97316 })
+                        );
+                        chunk.position.copy(hit.point);
+                        scene.add(chunk);
+                        explosions.push({
+                            mesh: chunk,
+                            vel: dir.multiplyScalar(5.5),
+                            life: 0.42,
+                            maxLife: 0.42,
+                            isRing: false
+                        });
+                    }
+                }
 
+                if (bh.life <= 0) {
+                    scene.remove(bh.group);
+                    blackHoles.splice(i, 1);
+                }
+            }
+
+            // Update Shockwave Rings & Debris Sparks
+            for (let i = explosions.length - 1; i >= 0; i--) {
+                const ex = explosions[i];
+                ex.life -= dt;
+                if (ex.isRing) {
+                    ex.mesh.scale.addScalar(ex.growth * dt);
+                    ex.mesh.material.opacity = Math.max(0, ex.life / ex.maxLife);
+                } else {
+                    ex.mesh.position.addScaledVector(ex.vel, dt);
+                    ex.mesh.rotation.x += 5 * dt;
+                    ex.mesh.rotation.y += 4 * dt;
+                }
+                if (ex.life <= 0) {
+                    scene.remove(ex.mesh);
+                    explosions.splice(i, 1);
+                }
+            }
+
+            // Update Moon Orbit or Cataclysmic Moon Crash
+            if (moonCrashActive && !planetAnnihilated) {
+                const toEarth = moonMesh.position.clone().negate().normalize();
+                moonMesh.position.addScaledVector(toEarth, 16 * dt);
+                if (moonMesh.position.length() <= EARTH_RADIUS + 0.8) {
+                    moonCrashActive = false;
+                    spawnImpactExplosion(moonMesh.position.clone().normalize().multiplyScalar(EARTH_RADIUS), 0xfacc15, 2.8);
+                    playExplosionSFX(2.4);
+                    cameraShake = 1.5;
+                    registerDamage(100, 8.10);
+                }
+            } else {
+                const moonAngle = simSeconds * 0.16;
+                const moonOrbitR = 26;
+                moonMesh.position.set(
+                    Math.cos(moonAngle) * moonOrbitR,
+                    Math.sin(moonAngle) * 2.2,
+                    Math.sin(moonAngle) * moonOrbitR
+                );
+                moonMesh.rotation.y = -moonAngle;
+            }
+
+            // Smooth Camera Tracking + Impact Screen Shake
+            const focusTarget = camFocusMode === 'moon' ? moonMesh.position : new THREE.Vector3(0, 0, 0);
             const desiredCamPos = new THREE.Vector3(
                 focusTarget.x + camSpherical.radius * Math.sin(camSpherical.phi) * Math.sin(camSpherical.theta),
                 focusTarget.y + camSpherical.radius * Math.cos(camSpherical.phi),
                 focusTarget.z + camSpherical.radius * Math.sin(camSpherical.phi) * Math.cos(camSpherical.theta)
             );
-            camera.position.lerp(desiredCamPos, 0.12);
-            camera.lookAt(focusTarget);
+            camera.position.lerp(desiredCamPos, 0.14);
 
+            if (cameraShake > 0) {
+                camera.position.x += (Math.random() - 0.5) * cameraShake;
+                camera.position.y += (Math.random() - 0.5) * cameraShake;
+                cameraShake = Math.max(0, cameraShake - dt * 1.8);
+            }
+
+            camera.lookAt(focusTarget);
             renderer.render(scene, camera);
         }
 
