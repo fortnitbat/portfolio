@@ -3,2113 +3,400 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Neon Grid Dash 3D - Extended Emerald Obby Runner</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&display=swap" rel="stylesheet">
+    <title>Hunter CS Portfolio</title>
     <style>
-        * {
-            box-sizing: border-box;
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+
+        :root {
+            --dark-red: #330707;
+            --forest-green: #187814;
+            --gold-orange: #a15a03;
+            --dark-blue: #020538;
+        }
+
+        body, html {
             margin: 0;
             padding: 0;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        body {
-            background-color: #02120a;
-            color: #ecfdf5;
-            font-family: 'Inter', sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
+            width: 100%;
             min-height: 100vh;
-            padding: 16px;
-            overflow: hidden;
+            font-family: 'Nunito', sans-serif;
+            color: white;
+            background-color: #010215; /* Very dark background to let colors pop */
+            overflow-x: hidden;
         }
 
-        .game-shell {
-            width: 100%;
-            max-width: 960px;
+        /* Fullscreen Interactive Canvas Background */
+        #canvas-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1; /* Keep it behind everything */
+        }
+
+        .container {
+            position: relative;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+            z-index: 1;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 14px;
         }
 
-        .header-bar {
-            width: 100%;
+        /* Glassmorphism Header */
+        header {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2rem 3rem;
+            border-radius: 20px;
+            margin-bottom: 3rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            max-width: 800px;
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            margin: 0 0 1rem 0;
+            text-shadow: 2px 2px 0px var(--gold-orange);
+            color: #ffffff;
+        }
+
+        p.description {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        /* Filters */
+        .filters {
             display: flex;
+            gap: 1rem;
+            margin-bottom: 3rem;
             flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            background: rgba(6, 40, 22, 0.88);
-            border: 2px solid #10b981;
-            border-radius: 18px;
-            padding: 12px 20px;
-            box-shadow: 0 0 25px rgba(16, 185, 129, 0.28);
+            justify-content: center;
         }
 
-        .title-group h1 {
-            font-size: clamp(1.1rem, 2.5vw, 1.5rem);
-            font-weight: 900;
-            letter-spacing: 0.04em;
-            color: #6ee7b7;
-            text-shadow: 0 0 12px rgba(52, 211, 153, 0.65);
-        }
-
-        .title-group p {
-            font-size: 0.78rem;
-            color: #a7f3d0;
-            opacity: 0.88;
-        }
-
-        .hud-stats {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 0.86rem;
-            font-weight: 800;
-        }
-
-        .stat-pill {
-            background: rgba(2, 24, 13, 0.92);
-            border: 1px solid #34d399;
-            padding: 6px 14px;
-            border-radius: 999px;
-            color: #6ee7b7;
-        }
-
-        .mute-corner-btn {
+        .filter-btn {
+            background: rgba(2, 5, 56, 0.6); /* Dark blue glass */
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 10px 25px;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 700;
             cursor: pointer;
-            font-family: 'Inter', sans-serif;
-            font-weight: 800;
-            font-size: 0.82rem;
-            padding: 6px 14px;
-            border-radius: 999px;
-            border: 2px solid #6ee7b7;
-            background: linear-gradient(135deg, #34d399, #10b981);
-            color: #02120a;
-            box-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
-            transition: transform 0.12s ease, filter 0.12s ease;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
         }
 
-        .mute-corner-btn:hover {
-            filter: brightness(1.08);
-            transform: translateY(-1px);
+        .filter-btn:hover {
+            background: var(--forest-green);
+            transform: translateY(-3px);
+            border-color: var(--forest-green);
+            box-shadow: 0 8px 20px rgba(24, 120, 20, 0.4);
         }
 
-        .mute-corner-btn.muted {
-            background: rgba(2, 24, 13, 0.92);
-            color: #fca5a5;
-            border-color: #f87171;
-            box-shadow: none;
+        /* Glassmorphism Project Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 2rem;
+            width: 100%;
         }
 
-        .canvas-wrapper {
+        /* EXACT 3-LINE FORMAT STYLING */
+        a.card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-top: 4px solid var(--gold-orange);
+            border-radius: 15px;
+            text-decoration: none;
+            color: white;
             position: relative;
-            width: 100%;
-            aspect-ratio: 16 / 9;
-            max-height: 68vh;
-            border-radius: 22px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: fadeIn 0.4s ease-out forwards;
             overflow: hidden;
-            border: 3px solid #10b981;
-            box-shadow: 0 0 38px rgba(16, 185, 129, 0.38), inset 0 0 22px rgba(0, 0, 0, 0.85);
-            background: #03190e;
         }
 
-        canvas {
-            display: block;
+        a.card:hover {
+            transform: translateY(-10px) scale(1.02);
+            background: rgba(255, 255, 255, 0.1);
+            border-top-color: var(--forest-green);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+
+        .card-img {
             width: 100%;
-            height: 100%;
-            background-color: #03190e;
+            height: 160px;
+            object-fit: cover;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
         }
 
-        .controls-row {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
+        .card-content {
+            padding: 1.5rem;
+            text-align: center;
             width: 100%;
-            padding: 4px;
+            box-sizing: border-box;
         }
 
-        .btn {
-            cursor: pointer;
-            font-family: 'Inter', sans-serif;
-            font-weight: 800;
-            font-size: 0.92rem;
-            padding: 12px 24px;
-            border-radius: 14px;
-            border: 2px solid #6ee7b7;
-            color: #02120a;
-            background: linear-gradient(135deg, #34d399, #10b981);
-            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.42), inset 0 2px 2px rgba(255, 255, 255, 0.45);
-            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+        a.card h3 {
+            font-size: 1.5rem;
+            margin: 0 0 0.5rem 0;
+            font-weight: 900;
         }
 
-        .btn:hover {
-            filter: brightness(1.08);
-            transform: translateY(-2px);
-            box-shadow: 0 8px 22px rgba(52, 211, 153, 0.58);
+        a.card p {
+            margin: 0;
+            font-size: 0.95rem;
+            color: rgba(255, 255, 255, 0.7);
+            font-style: italic;
         }
 
-        .btn:active {
-            transform: scale(0.95);
+        a.card::before {
+            content: attr(data-category);
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(51, 7, 7, 0.9); /* Dark red */
+            border: 1px solid var(--dark-red);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            z-index: 2;
         }
 
-        .btn-secondary {
-            background: rgba(6, 40, 22, 0.92);
-            color: #6ee7b7;
-            border-color: #10b981;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-        }
-
-        .diff-bar {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            width: 100%;
-        }
-
-        .diff-btn {
-            cursor: pointer;
-            font-family: 'Inter', sans-serif;
-            font-weight: 800;
-            font-size: 0.8rem;
-            letter-spacing: 0.04em;
-            padding: 7px 16px;
-            border-radius: 999px;
-            border: 2px solid rgba(52, 211, 153, 0.45);
-            background: rgba(6, 40, 22, 0.85);
-            color: #a7f3d0;
-            transition: all 0.15s ease;
-        }
-
-        .diff-btn:hover {
-            border-color: #6ee7b7;
-            color: #ecfdf5;
-        }
-
-        .diff-btn.active {
-            background: linear-gradient(135deg, #34d399, #10b981);
-            color: #02120a;
-            border-color: #ecfdf5;
-            box-shadow: 0 0 16px rgba(52, 211, 153, 0.55);
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
         }
     </style>
 </head>
 <body>
-    <div class="game-shell">
-        <!-- Top Title & Live Progress HUD -->
-        <div class="header-bar">
-            <div class="title-group">
-                <h1>NEON GRID DASH 3D</h1>
-                <p>Extended 68s Courses &bull; 6-Stage Progressive Soundtrack &bull; Reach 100% Portal</p>
-            </div>
-            <div class="hud-stats">
-                <div class="stat-pill">LEVEL <span id="level-name-val">NORMAL</span></div>
-                <div class="stat-pill">SCORE <span id="score-val">0</span></div>
-                <div class="stat-pill">PROGRESS <span id="progress-val">0</span>%</div>
-                <div class="stat-pill">BEST <span id="best-val">0</span></div>
-                <button type="button" class="mute-corner-btn" id="sound-btn" title="Mute / Unmute Audio">🔊 UNMUTED</button>
-            </div>
+
+    <!-- Interactive Canvas Background -->
+    <canvas id="canvas-bg"></canvas>
+
+    <div class="container">
+        <header>
+            <h1>Hunter CS Portfolio</h1>
+            <p class="description">I need to clean this page up and make it look cool, but just be a portfolio for all of the other projects i am going to make.</p>
+        </header>
+
+        <div class="filters">
+            <button class="filter-btn" onclick="filterWork('all')">All</button>
+            <button class="filter-btn" onclick="filterWork('sims')">Sims</button>
+            <button class="filter-btn" onclick="filterWork('sites')">Sites</button>
+            <button class="filter-btn" onclick="filterWork('games')">Games</button>
+            <button class="filter-btn" onclick="filterWork('other')">Other</button>
         </div>
 
-        <!-- Difficulty Selector Pills -->
-        <div class="diff-bar" id="diff-bar">
-            <button type="button" class="diff-btn" data-diff="EASY">1. EASY (2★)</button>
-            <button type="button" class="diff-btn active" data-diff="NORMAL">2. NORMAL (5★)</button>
-            <button type="button" class="diff-btn" data-diff="HARD">3. HARD (8★)</button>
-            <button type="button" class="diff-btn" data-diff="DEMON">4. DEMON (10★)</button>
-        </div>
+        <div class="grid" id="project-grid">
+            <!-- Project Card 1 -->
+            <a class="card" href="https://fortnitbat.github.io/portfolio/sim1" target="_blank" data-category="sims">
+                <img class="card-img" src="https://placehold.co/400x200/330707/ffffff?text=Sim+1" alt="Sim 1 Preview">
+                <div class="card-content">
+                    <h3>Sim 1</h3>
+                    <p>description coming soon</p>
+                </div>
+            </a>
+            
+            <!-- Project Card 2 -->
+            <a class="card" href="https://fortnitbat.github.io/portfolio/sim2.html" target="_blank" data-category="sims">
+                <img class="card-img" src="https://placehold.co/400x200/020538/ffffff?text=Sim+2" alt="Sim 2 Preview">
+                <div class="card-content">
+                    <h3>Sim 2</h3>
+                    <p>description coming soon</p>
+                </div>
+            </a>
 
-        <!-- Responsive 3D HTML5 Game Canvas -->
-        <div class="canvas-wrapper" id="canvas-container">
-            <canvas id="gameCanvas"></canvas>
-        </div>
-
-        <!-- Controls Outside the Canvas -->
-        <div class="controls-row">
-            <button type="button" class="btn" id="jump-btn">JUMP / ORB (SPACE)</button>
-            <button type="button" class="btn btn-secondary" id="practice-btn">PRACTICE: OFF</button>
-            <button type="button" class="btn btn-secondary" id="cam-btn">3D ANGLE: DYNAMIC</button>
-            <button type="button" class="btn btn-secondary" id="restart-btn">RESTART (R)</button>
+            <!-- Project Card 3 -->
+            <a class="card" href="https://fortnitbat.github.io/portfolio/game1.html" target="_blank" data-category="games">
+                <img class="card-img" src="https://placehold.co/400x200/187814/ffffff?text=Game+1" alt="Game 1 Preview">
+                <div class="card-content">
+                    <h3>Game 1</h3>
+                    <p>description coming soon</p>
+                </div>
+            </a>
         </div>
     </div>
 
     <script>
-        // =========================================================================
-        // 1. EASY-TO-TWEAK CONFIG (GAME_CONFIG) & DIFFICULTY LEVELS
-        // =========================================================================
-        const GAME_CONFIG = {
-            PLAYER_SPEED: 500,          // Base forward scroll speed (updated per difficulty)
-            JUMP_VELOCITY: -735,        // Crisp upward jump impulse (more negative = higher jump)
-            PAD_JUMP_VELOCITY: -1020,   // High-arc impulse when hitting a glowing floor Jump Pad
-            SHIP_THRUST: -1950,         // Upward thrust acceleration in Rocket Ship mode
-            SHIP_GRAVITY: 1350,         // Downward gravity in Rocket Ship mode
-            GRAVITY: 2550,              // Snappy heavy gravity for predictable Geometry Dash arcs
-            SPAWN_RATE_SECONDS: 1.0,    // Base beat spacing reference
-            LEVEL_DURATION_SEC: 68,     // Extended 68-second marathon course until the 100% Victory Portal!
-            PLAYER_SIZE: 36,            // Width, height, and 3D depth of the emerald cube
-            TRACK_DEPTH: 76,            // 3D depth of the neon emerald obby runway
-            SHIELD_SPAWN_SEC: 15,       // Rare glowing shield spawns every 15 seconds
-            SHIELD_DURATION_SEC: 5.0    // Shield protects the player for 5 seconds
-        };
+        // --- CATEGORY FILTERING LOGIC ---
+        function filterWork(category) {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                if (category === 'all' || card.dataset.category === category) {
+                    card.style.display = 'flex';
+                    card.style.animation = 'none';
+                    card.offsetHeight; // Trigger reflow
+                    card.style.animation = 'fadeIn 0.4s ease-out forwards';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
 
-        const DIFFICULTY_LEVELS = {
-            EASY: {
-                name: 'EASY',
-                stars: '2★',
-                speed: 410,
-                beatSec: 0.145,
-                pitchMult: 1.0,
-                baseHue: 146,
-                hueSpan: 35,
-                accent: '#6ee7b7',
-                blockColors: { top: '#10b981', side: '#022c1b', front: '#042f2e', stroke: '#6ee7b7' },
-                subtitle: 'Emerald Meadow (2★): Gentle rolling hills, wide jump pads & breezy sky hops.'
-            },
-            NORMAL: {
-                name: 'NORMAL',
-                stars: '5★',
-                speed: 490,
-                beatSec: 0.125,
-                pitchMult: 1.122,
-                baseHue: 185,
-                hueSpan: 55,
-                accent: '#38bdf8',
-                blockColors: { top: '#0ea5e9', side: '#0c4a6e', front: '#082f49', stroke: '#7dd3fc' },
-                subtitle: 'Cyan Grid (5★): Dual-mode Ship tunnels, double spikes & rhythmic staircases.'
-            },
-            HARD: {
-                name: 'HARD',
-                stars: '8★',
-                speed: 540,
-                beatSec: 0.112,
-                pitchMult: 1.26,
-                baseHue: 36,
-                hueSpan: 50,
-                accent: '#fbbf24',
-                blockColors: { top: '#f59e0b', side: '#78350f', front: '#451a03', stroke: '#fde047' },
-                subtitle: 'Solar Citadel (8★): Sky-high orb chains, hanging ceiling traps & triple spikes.'
-            },
-            DEMON: {
-                name: 'DEMON',
-                stars: '10★',
-                speed: 590,
-                beatSec: 0.098,
-                pitchMult: 0.891,
-                baseHue: 342,
-                hueSpan: 32,
-                accent: '#f87171',
-                blockColors: { top: '#e11d48', side: '#4c0519', front: '#1f040b', stroke: '#fda4af' },
-                subtitle: 'Crimson Abyss (10★): Extreme speed, back-to-back Ship caves & 4-spike gauntlets.'
-            }
-        };
-
-        // =========================================================================
-        // 2. CANVAS SETUP, DPR SCALING & DOM REFERENCES
-        // =========================================================================
-        const canvas = document.getElementById('gameCanvas');
+        // --- INTERACTIVE CANVAS PARTICLES LOGIC ---
+        const canvas = document.getElementById('canvas-bg');
         const ctx = canvas.getContext('2d');
-        const container = document.getElementById('canvas-container');
 
-        const levelNameEl = document.getElementById('level-name-val');
-        const scoreEl = document.getElementById('score-val');
-        const progressEl = document.getElementById('progress-val');
-        const bestEl = document.getElementById('best-val');
-        const soundBtn = document.getElementById('sound-btn');
-        const practiceBtn = document.getElementById('practice-btn');
-        const camBtn = document.getElementById('cam-btn');
-
-        let canvasW = 960;
-        let canvasH = 540;
-        let groundY = 420;
-
-        function resizeCanvas() {
-            const rect = container.getBoundingClientRect();
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvasW = Math.max(320, rect.width);
-            canvasH = Math.max(200, rect.height);
-            canvas.width = Math.round(canvasW * dpr);
-            canvas.height = Math.round(canvasH * dpr);
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            groundY = Math.round(canvasH * 0.77);
-        }
-
-        resizeCanvas();
-        window.addEventListener('resize', resizeCanvas);
-
-        // =========================================================================
-        // 3. 6-STAGE PROGRESSIVE GEOMETRY DASH SOUNDTRACK & SFX (WEB AUDIO API)
-        // =========================================================================
-        let soundEnabled = true;
-        let audioCtx = null;
-        let beatStep = 0;
-        let beatTimer = 0;
-        let beatPulse = 0;
-
-        // 32-step extended melodic phrases that unlock progressively as you advance!
-        const BASS_NOTES = [
-            130.81, 130.81, 261.63, 130.81, 146.83, 146.83, 293.66, 146.83,
-            164.81, 164.81, 329.63, 164.81, 196.00, 196.00, 174.61, 146.83,
-            110.00, 110.00, 220.00, 110.00, 130.81, 130.81, 261.63, 130.81,
-            146.83, 146.83, 293.66, 146.83, 196.00, 246.94, 220.00, 196.00
-        ];
-        const PAD_CHORD_NOTES = [
-            261.63, 0, 0, 0, 293.66, 0, 0, 0,
-            329.63, 0, 0, 0, 392.00, 0, 349.23, 0,
-            220.00, 0, 0, 0, 261.63, 0, 0, 0,
-            293.66, 0, 0, 0, 392.00, 0, 440.00, 0
-        ];
-        const ARP_NOTES = [
-            523.25, 659.25, 783.99, 1046.5, 587.33, 739.99, 880.00, 1174.66,
-            659.25, 783.99, 987.77, 1318.5, 783.99, 987.77, 1174.66, 1567.98,
-            440.00, 523.25, 659.25, 880.00, 523.25, 659.25, 783.99, 1046.5,
-            587.33, 739.99, 880.00, 1174.66, 783.99, 987.77, 1318.5, 1567.98
-        ];
-        const LEAD_NOTES = [
-            1046.5, 0, 1174.66, 1318.5, 1174.66, 0, 987.77, 1046.5,
-            1318.5, 0, 1567.98, 1318.5, 1174.66, 1046.5, 987.77, 783.99,
-            880.00, 0, 1046.5, 1174.66, 1046.5, 0, 880.00, 783.99,
-            1174.66, 0, 1318.5, 1567.98, 1760.0, 1567.98, 1318.5, 1174.66
-        ];
-        const HARMONY_OCTAVE_NOTES = [
-            2093.0, 0, 0, 2637.0, 0, 0, 1975.5, 2093.0,
-            2637.0, 0, 3135.9, 2637.0, 2349.3, 2093.0, 1975.5, 1567.98,
-            1760.0, 0, 2093.0, 2349.3, 2093.0, 0, 1760.0, 1567.98,
-            2349.3, 0, 2637.0, 3135.9, 3520.0, 3135.9, 2637.0, 2349.3
-        ];
-
-        function ensureAudioContext() {
-            if (!audioCtx) {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (AudioCtx) {
-                    audioCtx = new AudioCtx();
-                }
-            }
-            if (audioCtx && audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
-            return audioCtx;
-        }
-
-        function playTone(freq, type, duration, volume, endFreq = null, delay = 0) {
-            if (!soundEnabled) return;
-            const ac = ensureAudioContext();
-            if (!ac) return;
-
-            const startTime = ac.currentTime + delay;
-            const osc = ac.createOscillator();
-            const gain = ac.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, startTime);
-            if (endFreq !== null) {
-                osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), startTime + duration);
-            }
-
-            gain.gain.setValueAtTime(volume, startTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-
-            osc.connect(gain);
-            gain.connect(ac.destination);
-            osc.start(startTime);
-            osc.stop(startTime + duration);
-        }
-
-        function playNoisePercussion(isSnare = false) {
-            if (!soundEnabled) return;
-            const ac = ensureAudioContext();
-            if (!ac) return;
-
-            const dur = isSnare ? 0.11 : 0.045;
-            const bufferSize = Math.floor(ac.sampleRate * dur);
-            const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
-            const data = buffer.getChannelData(0);
-            for (let i = 0; i < bufferSize; i++) {
-                data[i] = Math.random() * 2 - 1;
-            }
-
-            const noise = ac.createBufferSource();
-            noise.buffer = buffer;
-
-            const filter = ac.createBiquadFilter();
-            filter.type = isSnare ? 'bandpass' : 'highpass';
-            filter.frequency.value = isSnare ? 1800 : 6500;
-
-            const gain = ac.createGain();
-            gain.gain.setValueAtTime(isSnare ? 0.065 : 0.032, ac.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-
-            noise.connect(filter);
-            filter.connect(gain);
-            gain.connect(ac.destination);
-            noise.start();
-        }
-
-        function getMusicStageInfo(pct) {
-            if (pct >= 0.84) return { stage: 6, label: '♪ STAGE 6: FINALE OVERDRIVE' };
-            if (pct >= 0.68) return { stage: 5, label: '♪ STAGE 5: LEAD ANTHEM' };
-            if (pct >= 0.50) return { stage: 4, label: '♪ STAGE 4: HYPER ARP' };
-            if (pct >= 0.32) return { stage: 3, label: '♪ STAGE 3: SYNTH CHORDS' };
-            if (pct >= 0.15) return { stage: 2, label: '♪ STAGE 2: DRUMS & SNARE' };
-            return { stage: 1, label: '♪ STAGE 1: SUB BASS' };
-        }
-
-        function updateSynthBeat(dt) {
-            if (beatPulse > 0) {
-                beatPulse = Math.max(0, beatPulse - dt * 4.5);
-            }
-            const stepDuration = DIFFICULTY_LEVELS[currentDifficulty].beatSec;
-            beatTimer += dt;
-            if (beatTimer < stepDuration) return;
-            beatTimer -= stepDuration;
-
-            if (beatStep % 2 === 0) {
-                beatPulse = 1.0;
-            }
-
-            if (!soundEnabled) {
-                beatStep++;
-                return;
-            }
-
-            const pct = Math.min(1, elapsedRunTime / GAME_CONFIG.LEVEL_DURATION_SEC);
-            const idx = beatStep % 32;
-            const pitch = DIFFICULTY_LEVELS[currentDifficulty].pitchMult;
-
-            // Stage 1 (0%+): Driving Sawtooth Sub-Bassline (transposed per level!)
-            playTone(BASS_NOTES[idx] * pitch, 'sawtooth', 0.11, 0.045);
-
-            // Stage 2 (15%+): Kick Drum, Off-Beat Hi-Hats & Punchy Backbeat Snare
-            if (pct >= 0.15) {
-                if (idx % 4 === 0) playTone(140, 'sine', 0.12, 0.115, 36);
-                if (idx % 8 === 4) playNoisePercussion(true);
-                if (idx % 2 === 1) playNoisePercussion(false);
-            }
-
-            // Stage 3 (32%+): Warm Atmospheric Synth Pad Chords
-            if (pct >= 0.32 && PAD_CHORD_NOTES[idx] > 0) {
-                playTone(PAD_CHORD_NOTES[idx] * pitch, 'triangle', 0.38, 0.036);
-            }
-
-            // Stage 4 (50%+): Fast Chiptune Arpeggio
-            if (pct >= 0.50) {
-                playTone(ARP_NOTES[idx] * pitch, 'triangle', 0.10, 0.038);
-            }
-
-            // Stage 5 (68%+): Heroic Square Lead Melody
-            if (pct >= 0.68 && LEAD_NOTES[idx] > 0) {
-                playTone(LEAD_NOTES[idx] * pitch, 'square', 0.14, 0.034);
-            }
-
-            // Stage 6 (84% - 100%): High-Octave Finale Overdrive Harmony
-            if (pct >= 0.84 && HARMONY_OCTAVE_NOTES[idx] > 0) {
-                playTone(HARMONY_OCTAVE_NOTES[idx] * pitch, 'sine', 0.12, 0.03);
-            }
-
-            beatStep++;
-        }
-
-        function sfxJump() {
-            playTone(230, 'square', 0.14, 0.08, 620);
-        }
-
-        function sfxJumpPad() {
-            playTone(310, 'sine', 0.22, 0.10, 980);
-        }
-
-        function sfxPortalSwitch() {
-            playTone(392, 'triangle', 0.12, 0.08, 784, 0);
-            playTone(587.33, 'triangle', 0.16, 0.08, 1174.66, 0.06);
-        }
-
-        function sfxScoreMilestone() {
-            playTone(587.33, 'triangle', 0.09, 0.075, 880, 0);
-            playTone(880, 'triangle', 0.14, 0.075, 1174.66, 0.07);
-        }
-
-        function sfxShieldPickup() {
-            playTone(440, 'sine', 0.10, 0.09, 659.25, 0);
-            playTone(659.25, 'sine', 0.12, 0.09, 880, 0.08);
-            playTone(880, 'sine', 0.18, 0.09, 1318.5, 0.16);
-        }
-
-        function sfxShieldBlock() {
-            playTone(320, 'triangle', 0.18, 0.10, 140);
-        }
-
-        function sfxGameOver() {
-            playTone(310, 'sawtooth', 0.18, 0.10, 210, 0);
-            playTone(210, 'sawtooth', 0.22, 0.10, 120, 0.15);
-            playTone(130, 'sawtooth', 0.34, 0.11, 55, 0.32);
-        }
-
-        function sfxWin() {
-            playTone(523.25, 'triangle', 0.14, 0.09, 523.25, 0);
-            playTone(659.25, 'triangle', 0.14, 0.09, 659.25, 0.11);
-            playTone(783.99, 'triangle', 0.16, 0.09, 783.99, 0.22);
-            playTone(1046.5, 'triangle', 0.32, 0.10, 1046.5, 0.34);
-        }
-
-        // =========================================================================
-        // 4. 3D ISOMETRIC PERSPECTIVE PROJECTION & PRIMITIVE RENDERERS
-        // =========================================================================
-        let dynamic3DCamera = true;
-
-        function project3D(wx, wy, wz) {
-            const camX = canvasW * 0.28;
-            const camY = groundY - (dynamic3DCamera ? 128 : 95);
-            const depthRatio = wz / 420;
-            const scale = 1 - depthRatio * 0.36;
-            const sx = camX + (wx - camX) * scale + wz * 0.56;
-            const sy = camY + (wy - camY) * scale - wz * 0.38;
-            return { x: sx, y: sy, scale };
-        }
-
-        function draw3DBox(x, y, w, h, zFront, zBack, colors) {
-            const fTL = project3D(x, y, zFront);
-            const fTR = project3D(x + w, y, zFront);
-            const fBR = project3D(x + w, y + h, zFront);
-            const fBL = project3D(x, y + h, zFront);
-
-            const bTL = project3D(x, y, zBack);
-            const bTR = project3D(x + w, y, zBack);
-            const bBR = project3D(x + w, y + h, zBack);
-
-            ctx.fillStyle = colors.top;
-            ctx.beginPath();
-            ctx.moveTo(fTL.x, fTL.y);
-            ctx.lineTo(fTR.x, fTR.y);
-            ctx.lineTo(bTR.x, bTR.y);
-            ctx.lineTo(bTL.x, bTL.y);
-            ctx.closePath();
-            ctx.fill();
-            if (colors.stroke) {
-                ctx.strokeStyle = colors.stroke;
-                ctx.lineWidth = 1.3;
-                ctx.stroke();
-            }
-
-            ctx.fillStyle = colors.side;
-            ctx.beginPath();
-            ctx.moveTo(fTR.x, fTR.y);
-            ctx.lineTo(bTR.x, bTR.y);
-            ctx.lineTo(bBR.x, bBR.y);
-            ctx.lineTo(fBR.x, fBR.y);
-            ctx.closePath();
-            ctx.fill();
-            if (colors.stroke) {
-                ctx.stroke();
-            }
-
-            ctx.fillStyle = colors.front;
-            ctx.beginPath();
-            ctx.moveTo(fTL.x, fTL.y);
-            ctx.lineTo(fTR.x, fTR.y);
-            ctx.lineTo(fBR.x, fBR.y);
-            ctx.lineTo(fBL.x, fBL.y);
-            ctx.closePath();
-            ctx.fill();
-            if (colors.stroke) {
-                ctx.strokeStyle = colors.stroke;
-                ctx.lineWidth = 1.6;
-                ctx.stroke();
-            }
-
-            if (w >= 26 && h >= 26) {
-                const padX = w * 0.22;
-                const padY = h * 0.22;
-                const iTL = project3D(x + padX, y + padY, zFront);
-                const iTR = project3D(x + w - padX, y + padY, zFront);
-                const iBR = project3D(x + w - padX, y + h - padY, zFront);
-                const iBL = project3D(x + padX, y + h - padY, zFront);
-                ctx.strokeStyle = 'rgba(110, 231, 183, 0.38)';
-                ctx.lineWidth = 1.2;
-                ctx.beginPath();
-                ctx.moveTo(iTL.x, iTL.y);
-                ctx.lineTo(iTR.x, iTR.y);
-                ctx.lineTo(iBR.x, iBR.y);
-                ctx.lineTo(iBL.x, iBL.y);
-                ctx.closePath();
-                ctx.stroke();
-            }
-        }
-
-        function draw3DPyramidSpike(x, y, w, h, zFront, zBack, inverted = false) {
-            const baseY = inverted ? y : y + h;
-            const tipY = inverted ? y + h : y;
-
-            const fBL = project3D(x, baseY, zFront);
-            const fBR = project3D(x + w, baseY, zFront);
-            const bBR = project3D(x + w, baseY, zBack);
-            const bBL = project3D(x, baseY, zBack);
-            const apex = project3D(x + w * 0.5, tipY, (zFront + zBack) * 0.5);
-
-            ctx.fillStyle = '#022c1b';
-            ctx.beginPath();
-            ctx.moveTo(fBL.x, fBL.y);
-            ctx.lineTo(fBR.x, fBR.y);
-            ctx.lineTo(bBR.x, bBR.y);
-            ctx.lineTo(bBL.x, bBL.y);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = inverted ? '#047857' : '#059669';
-            ctx.beginPath();
-            ctx.moveTo(fBR.x, fBR.y);
-            ctx.lineTo(bBR.x, bBR.y);
-            ctx.lineTo(apex.x, apex.y);
-            ctx.closePath();
-            ctx.fill();
-            ctx.strokeStyle = '#6ee7b7';
-            ctx.lineWidth = 1.3;
-            ctx.stroke();
-
-            ctx.fillStyle = inverted ? '#064e3b' : '#042f2e';
-            ctx.beginPath();
-            ctx.moveTo(fBL.x, fBL.y);
-            ctx.lineTo(fBR.x, fBR.y);
-            ctx.lineTo(apex.x, apex.y);
-            ctx.closePath();
-            ctx.fill();
-            ctx.strokeStyle = '#ecfdf5';
-            ctx.lineWidth = 1.7;
-            ctx.stroke();
-        }
-
-        function draw3DHangingChainSpike(x, y, w, h, zFront, zBack) {
-            const chainX = x + w * 0.5;
-            const zMid = (zFront + zBack) * 0.5;
-            const chainTop = project3D(chainX, 0, zMid);
-            const chainBot = project3D(chainX, y, zMid);
-
-            ctx.strokeStyle = '#6ee7b7';
-            ctx.lineWidth = 2.2;
-            ctx.setLineDash([5, 4]);
-            ctx.beginPath();
-            ctx.moveTo(chainTop.x, chainTop.y);
-            ctx.lineTo(chainBot.x, chainBot.y);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            const blockH = Math.round(h * 0.52);
-            const spikeH = h - blockH;
-            draw3DBox(x, y, w, blockH, zFront, zBack, {
-                top: '#059669',
-                side: '#022c1b',
-                front: '#042f2e',
-                stroke: '#6ee7b7'
-            });
-            draw3DPyramidSpike(x, y + blockH, w, spikeH, zFront, zBack, true);
-        }
-
-        // =========================================================================
-        // 5. PERSISTENT BEST SCORE (localStorage) & GAME STATE
-        // =========================================================================
-        const STORAGE_KEY = 'neonGridDash3D_bestScores_v1';
-        let bestScoreByDifficulty = { EASY: 0, NORMAL: 0, HARD: 0, DEMON: 0 };
-
-        try {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                bestScoreByDifficulty = { ...bestScoreByDifficulty, ...parsed };
-            }
-        } catch (err) {
-            // Fallback gracefully if localStorage is blocked
-        }
-
-        function saveBestScore() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(bestScoreByDifficulty));
-            } catch (err) {
-                // Ignore storage quota errors
-            }
-        }
-
-        let currentDifficulty = 'NORMAL';
-        let gameState = 'START'; // 'START' | 'PLAYING' | 'GAMEOVER' | 'WIN'
-        let elapsedRunTime = 0;
-        let currentScore = 0;
-        let lastScoreMilestone = 0;
-        let attemptCount = 1;
-        let attemptBannerTimer = 0;
-        let spaceHeld = false;
-        let gridScrollX = 0;
-        let towerScrollX = 0;
-        let screenShake = 0;
-
-        // Practice Mode State
-        let practiceMode = false;
-        let checkpoints = [];
-
-        // Rare 5-Second Shield Power-Up State (Spawns every 15 seconds)
-        let powerUps = [];
-        let shieldSpawnTimer = 0;
-        let shieldRemainingSec = 0;
-
-        const player = {
-            x: 165,
-            y: groundY - GAME_CONFIG.PLAYER_SIZE,
-            vy: 0,
-            rotation: 0,
-            onGround: true,
-            mode: 'CUBE', // 'CUBE' | 'SHIP'
-            trail: []
-        };
-
-        let obstacles = [];
-        let portal = null;
+        let width, height;
         let particles = [];
-
-        function selectDifficulty(diffKey) {
-            if (!DIFFICULTY_LEVELS[diffKey]) return;
-            currentDifficulty = diffKey;
-            GAME_CONFIG.PLAYER_SPEED = DIFFICULTY_LEVELS[diffKey].speed;
-            levelNameEl.textContent = DIFFICULTY_LEVELS[diffKey].name;
-            bestEl.textContent = bestScoreByDifficulty[diffKey] || 0;
-
-            document.querySelectorAll('.diff-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.diff === diffKey);
-            });
-
-            checkpoints = [];
-            attemptCount = 1;
-            elapsedRunTime = 0;
-            currentScore = 0;
-            lastScoreMilestone = 0;
-            shieldRemainingSec = 0;
-            powerUps = [];
-            scoreEl.textContent = '0';
-            progressEl.textContent = '0';
-            player.y = groundY - GAME_CONFIG.PLAYER_SIZE;
-            player.vy = 0;
-            player.rotation = 0;
-            player.onGround = true;
-            player.mode = 'CUBE';
-            player.trail = [];
-            obstacles = [];
-            portal = null;
-            gameState = 'START';
-        }
-
-        function resetGame(incrementAttempt = false) {
-            if (incrementAttempt) {
-                attemptCount++;
-            }
-            gameState = 'PLAYING';
-            attemptBannerTimer = 1.3;
-            screenShake = 0;
-            shieldRemainingSec = 0;
-            powerUps = [];
-
-            if (practiceMode && checkpoints.length > 0) {
-                const cp = checkpoints[checkpoints.length - 1];
-                elapsedRunTime = cp.elapsedRunTime;
-                currentScore = cp.score;
-                lastScoreMilestone = Math.floor(currentScore / 10);
-                player.y = cp.playerY;
-                player.vy = 0;
-                player.rotation = 0;
-                player.onGround = cp.onGround;
-                player.mode = cp.playerMode || 'CUBE';
-                player.trail = [];
-                obstacles = cp.obstacles.map(o => ({ ...o, used: false }));
-                portal = cp.portal ? { ...cp.portal } : null;
-            } else {
-                elapsedRunTime = 0;
-                currentScore = 0;
-                lastScoreMilestone = 0;
-                shieldSpawnTimer = 0;
-                beatStep = 0;
-                beatTimer = 0;
-                player.y = groundY - GAME_CONFIG.PLAYER_SIZE;
-                player.vy = 0;
-                player.rotation = 0;
-                player.onGround = true;
-                player.mode = 'CUBE';
-                player.trail = [];
-                buildHandcraftedLevel(currentDifficulty);
-            }
-
-            particles = [];
-            scoreEl.textContent = currentScore;
-            bestEl.textContent = bestScoreByDifficulty[currentDifficulty];
-            progressEl.textContent = Math.min(100, Math.floor((elapsedRunTime / GAME_CONFIG.LEVEL_DURATION_SEC) * 100));
-        }
-
-        function savePracticeCheckpoint() {
-            if (!practiceMode || gameState !== 'PLAYING') return;
-            checkpoints.push({
-                elapsedRunTime,
-                score: currentScore,
-                playerY: player.y,
-                onGround: player.onGround,
-                playerMode: player.mode,
-                obstacles: obstacles.map(o => ({ ...o })),
-                portal: portal ? { ...portal } : null
-            });
-            if (checkpoints.length > 16) checkpoints.shift();
-        }
-
-        function addPoints(pts) {
-            currentScore += pts;
-            scoreEl.textContent = currentScore;
-            if (currentScore > bestScoreByDifficulty[currentDifficulty]) {
-                bestScoreByDifficulty[currentDifficulty] = currentScore;
-                bestEl.textContent = currentScore;
-                saveBestScore();
-            }
-
-            const newMilestone = Math.floor(currentScore / 10);
-            if (newMilestone > lastScoreMilestone) {
-                lastScoreMilestone = newMilestone;
-                sfxScoreMilestone();
-            }
-        }
-
-        function spawnParticles(wx, wy, color, count = 14) {
-            for (let i = 0; i < count; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const spd = 70 + Math.random() * 260;
-                particles.push({
-                    x: wx,
-                    y: wy,
-                    vx: Math.cos(angle) * spd,
-                    vy: Math.sin(angle) * spd - 90,
-                    size: 4 + Math.random() * 6,
-                    color,
-                    life: 0.4 + Math.random() * 0.35,
-                    maxLife: 0.75
-                });
-            }
-        }
-
-        // =========================================================================
-        // 6. EXTENDED 68-SECOND HANDCRAFTED, 100% BEATABLE LEVELS
-        // =========================================================================
-        function buildHandcraftedLevel(diffKey) {
-            obstacles = [];
-            const pSize = GAME_CONFIG.PLAYER_SIZE;
-            const speed = DIFFICULTY_LEVELS[diffKey].speed;
-            const startX = canvasW + 170;
-
-            const addSpike = (t, count = 1, yOffset = 0) => {
-                const spikeW = 28;
-                const spikeH = 38;
-                for (let i = 0; i < count; i++) {
-                    obstacles.push({
-                        type: 'spike',
-                        x: startX + t * speed + i * spikeW,
-                        y: groundY - spikeH - yOffset,
-                        w: spikeW,
-                        h: spikeH,
-                        passed: false
-                    });
-                }
-            };
-
-            const addCeilingSpike = (t, count = 1, bottomClearance = 44) => {
-                const spikeW = 30;
-                const spikeH = 56;
-                for (let i = 0; i < count; i++) {
-                    obstacles.push({
-                        type: 'ceiling_spike',
-                        x: startX + t * speed + i * spikeW,
-                        y: groundY - bottomClearance - spikeH,
-                        w: spikeW,
-                        h: spikeH,
-                        passed: false
-                    });
-                }
-            };
-
-            const addBlock = (t, widthBlocks = 3, heightBlocks = 1, spikeOnEnd = false) => {
-                const bw = widthBlocks * 34;
-                const bh = heightBlocks * 44;
-                const bx = startX + t * speed;
-                const by = groundY - bh;
-                obstacles.push({
-                    type: 'block',
-                    x: bx,
-                    y: by,
-                    w: bw,
-                    h: bh,
-                    hasAntenna: widthBlocks >= 2,
-                    passed: false
-                });
-                if (spikeOnEnd) {
-                    obstacles.push({
-                        type: 'spike',
-                        x: bx + bw - 28,
-                        y: by - 36,
-                        w: 28,
-                        h: 36,
-                        passed: false
-                    });
-                }
-            };
-
-            const addOrb = (t, heightAboveGround = 78) => {
-                obstacles.push({
-                    type: 'orb',
-                    x: startX + t * speed,
-                    y: groundY - heightAboveGround - 16,
-                    w: 32,
-                    h: 32,
-                    used: false,
-                    passed: false
-                });
-            };
-
-            const addJumpPad = (t, yOffset = 0) => {
-                obstacles.push({
-                    type: 'pad',
-                    x: startX + t * speed,
-                    y: groundY - 12 - yOffset,
-                    w: 36,
-                    h: 12,
-                    used: false,
-                    passed: false
-                });
-            };
-
-            const addModePortal = (t, targetMode) => {
-                obstacles.push({
-                    type: targetMode === 'SHIP' ? 'ship_portal' : 'cube_portal',
-                    x: startX + t * speed,
-                    y: groundY - 138,
-                    w: 44,
-                    h: 138,
-                    used: false,
-                    passed: false
-                });
-            };
-
-            if (diffKey === 'EASY') {
-                // EASY (2★) - "Emerald Meadow": Rolling stair steps, single spikes, forgiving jump pads & one open sky flight
-                addSpike(0.8, 1);
-                addBlock(2.6, 4, 1, false);
-                addSpike(5.2, 1);
-                addJumpPad(7.0);
-                addBlock(7.6, 4, 2, false);
-                addSpike(10.5, 1);
-                addBlock(12.2, 3, 1, false);
-                addBlock(13.6, 3, 2, true);
-                addSpike(16.6, 1);
-                addOrb(18.5, 78);
-                addSpike(18.6, 2);
-                addBlock(21.0, 5, 1, false);
-                addJumpPad(23.8);
-                addBlock(24.4, 4, 2, true);
-
-                // Wide, open Sky Ship Cruise (27s - 41s)
-                addModePortal(27.2, 'SHIP');
-                addSpike(29.2, 2);
-                addSpike(32.0, 2);
-                addCeilingSpike(32.0, 2, 175);
-                addSpike(34.8, 2);
-                addSpike(37.6, 2);
-                addCeilingSpike(37.6, 2, 175);
-                addModePortal(40.2, 'CUBE');
-
-                // Final Meadows Sprint (42s - 66s)
-                addSpike(42.2, 1);
-                addBlock(44.0, 4, 1, true);
-                addJumpPad(47.0);
-                addBlock(47.6, 3, 2, false);
-                addBlock(49.2, 4, 3, true);
-                addSpike(52.4, 1);
-                addOrb(54.2, 82);
-                addSpike(54.3, 2);
-                addBlock(56.8, 4, 1, false);
-                addJumpPad(59.6);
-                addBlock(60.2, 4, 2, true);
-                addSpike(63.6, 1);
-            } else if (diffKey === 'NORMAL') {
-                // NORMAL (5★) - "Cyan Grid": Classic alternating Cube & dual Ship tunnels with rhythmic double spikes
-                addSpike(0.5, 1);
-                addSpike(2.1, 2);
-                addBlock(3.7, 3, 1, true);
-                addBlock(5.1, 3, 2, true);
-                addSpike(7.5, 2);
-                addJumpPad(9.0);
-                addBlock(9.5, 3, 2, false);
-                addOrb(10.9, 118);
-                addBlock(12.0, 3, 1, false);
-                addSpike(12.35, 1, 44);
-                addSpike(14.6, 2);
-
-                // Ship Tunnel 1 (16.8s - 29s)
-                addModePortal(16.8, 'SHIP');
-                addSpike(18.6, 3);
-                addCeilingSpike(18.6, 2, 144);
-                addSpike(21.0, 3);
-                addCeilingSpike(21.0, 2, 144);
-                addSpike(23.4, 3);
-                addCeilingSpike(23.4, 2, 144);
-                addSpike(25.8, 3);
-                addCeilingSpike(25.8, 2, 144);
-                addModePortal(28.2, 'CUBE');
-
-                // Mid-Level Orb & Staircase (30s - 47s)
-                addSpike(30.0, 2);
-                addSpike(31.8, 3);
-                addOrb(31.95, 92);
-                addJumpPad(34.0);
-                addBlock(34.5, 3, 2, true);
-                addCeilingSpike(37.2, 2, pSize + 24);
-                addBlock(39.2, 2, 1, false);
-                addBlock(40.3, 2, 2, false);
-                addBlock(41.4, 3, 3, true);
-                addSpike(44.4, 3);
-                addOrb(44.55, 92);
-
-                // Ship Tunnel 2 & Finale (47s - 66s)
-                addModePortal(47.0, 'SHIP');
-                addSpike(48.8, 3);
-                addCeilingSpike(48.8, 3, 138);
-                addSpike(51.2, 3);
-                addCeilingSpike(51.2, 3, 138);
-                addSpike(53.6, 3);
-                addCeilingSpike(53.6, 3, 138);
-                addModePortal(55.8, 'CUBE');
-                addJumpPad(57.6);
-                addBlock(58.1, 3, 2, true);
-                addSpike(60.8, 2);
-                addSpike(63.0, 3);
-                addOrb(63.15, 92);
-            } else if (diffKey === 'HARD') {
-                // HARD (8★) - "Solar Citadel": Aerial Sky-Tower Parkour, Double-Orb Chains & Hanging Ceiling Corridors
-                addSpike(0.4, 2);
-                addBlock(1.8, 2, 1, true);
-                addBlock(2.7, 2, 2, false);
-                addBlock(3.6, 2, 3, true);
-                addOrb(4.7, 152);
-                addBlock(5.7, 3, 3, true);
-                addSpike(8.2, 4);
-                addOrb(8.35, 92);
-                addOrb(9.05, 136);
-                addJumpPad(11.0);
-                addBlock(11.5, 3, 2, true);
-                addCeilingSpike(14.0, 3, pSize + 20);
-
-                // High-Speed Solar Ship Slalom (16s - 31s)
-                addModePortal(16.2, 'SHIP');
-                addSpike(17.8, 4);
-                addCeilingSpike(17.8, 3, 132);
-                addSpike(20.1, 3);
-                addCeilingSpike(20.1, 4, 132);
-                addSpike(22.4, 4);
-                addCeilingSpike(22.4, 3, 132);
-                addSpike(24.7, 3);
-                addCeilingSpike(24.7, 4, 132);
-                addSpike(27.0, 4);
-                addModePortal(29.0, 'CUBE');
-
-                // Citadel Sky-Bridge & Triple-Spike Rhythm (30.5s - 50s)
-                addSpike(30.6, 3);
-                addJumpPad(32.3);
-                addBlock(32.8, 2, 2, false);
-                addOrb(33.9, 136);
-                addBlock(35.0, 3, 3, true);
-                addSpike(37.6, 3);
-                addCeilingSpike(39.4, 3, pSize + 20);
-                addSpike(41.4, 4);
-                addOrb(41.55, 92);
-                addOrb(42.25, 136);
-                addBlock(44.2, 2, 1, true);
-                addBlock(45.2, 2, 2, true);
-                addBlock(46.2, 3, 3, true);
-
-                // Final Citadel Gauntlet (49s - 66s)
-                addModePortal(49.0, 'SHIP');
-                addSpike(50.6, 4);
-                addCeilingSpike(50.6, 3, 128);
-                addSpike(52.9, 4);
-                addCeilingSpike(52.9, 3, 128);
-                addModePortal(55.0, 'CUBE');
-                addSpike(56.6, 3);
-                addJumpPad(58.4);
-                addBlock(58.9, 3, 2, true);
-                addSpike(61.5, 4);
-                addOrb(61.65, 92);
-                addSpike(64.2, 3);
-            } else {
-                // DEMON (10★) - "Crimson Abyss": Back-to-Back 4-Spike Leaps, Tight Ship Caves & Rapid Mode Switches
-                addSpike(0.3, 3);
-                addSpike(1.6, 3);
-                addBlock(2.9, 2, 1, true);
-                addBlock(3.75, 2, 2, false);
-                addBlock(4.6, 2, 3, true);
-                addSpike(4.85, 1, 132);
-                addSpike(6.6, 4);
-                addOrb(6.75, 92);
-                addOrb(7.38, 138);
-                addJumpPad(8.9);
-                addBlock(9.4, 2, 2, true);
-                addSpike(11.6, 3);
-                addCeilingSpike(13.2, 3, pSize + 17);
-
-                // Demon Ship Cave 1 (14.8s - 28s)
-                addModePortal(14.8, 'SHIP');
-                addSpike(16.3, 5);
-                addCeilingSpike(16.3, 4, 118);
-                addSpike(18.4, 5);
-                addCeilingSpike(18.4, 4, 118);
-                addSpike(20.5, 5);
-                addCeilingSpike(20.5, 4, 118);
-                addSpike(22.6, 5);
-                addCeilingSpike(22.6, 4, 118);
-                addSpike(24.7, 5);
-                addCeilingSpike(24.7, 4, 118);
-                addModePortal(26.8, 'CUBE');
-
-                // Demon Dual-Orb & Ceiling Trap Gauntlet (28.2s - 45s)
-                addSpike(28.3, 3);
-                addSpike(29.7, 3);
-                addSpike(31.3, 5);
-                addOrb(31.45, 92);
-                addOrb(32.08, 140);
-                addJumpPad(33.8);
-                addBlock(34.3, 2, 2, true);
-                addCeilingSpike(36.5, 3, pSize + 17);
-                addBlock(38.2, 2, 1, true);
-                addBlock(39.1, 2, 2, false);
-                addBlock(40.0, 2, 3, true);
-                addSpike(42.1, 4);
-                addOrb(42.25, 92);
-                addOrb(42.88, 138);
-
-                // Demon Ship Cave 2 (44.8s - 55s)
-                addModePortal(44.8, 'SHIP');
-                addSpike(46.3, 5);
-                addCeilingSpike(46.3, 4, 118);
-                addSpike(48.4, 5);
-                addCeilingSpike(48.4, 4, 118);
-                addSpike(50.5, 5);
-                addCeilingSpike(50.5, 4, 118);
-                addSpike(52.6, 5);
-                addCeilingSpike(52.6, 4, 118);
-                addModePortal(54.6, 'CUBE');
-
-                // Final Demon Triple-Spike & Orb Sprint (56s - 66.5s)
-                addSpike(56.1, 3);
-                addJumpPad(57.7);
-                addBlock(58.2, 2, 2, true);
-                addSpike(60.4, 3);
-                addSpike(61.8, 3);
-                addSpike(63.4, 5);
-                addOrb(63.55, 92);
-                addOrb(64.18, 138);
-            }
-
-            portal = {
-                x: startX + (GAME_CONFIG.LEVEL_DURATION_SEC - 1.35) * speed,
-                y: groundY - 122,
-                w: 58,
-                h: 122
-            };
-        }
-
-        // =========================================================================
-        // 7. TIGHTENED HITBOXES & COLLISION HELPERS
-        // =========================================================================
-        function checkAABB(ax, ay, aw, ah, bx, by, bw, bh) {
-            return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
-        }
-
-        function checkSpikeHitbox(px, py, pw, ph, spike) {
-            const marginX = spike.w * 0.24;
-            const marginY = spike.h * 0.16;
-            const sx = spike.x + marginX;
-            const sw = spike.w - marginX * 2;
-            const sy = spike.type === 'ceiling_spike' ? spike.y : spike.y + marginY;
-            const sh = spike.h - marginY;
-            return checkAABB(px, py, pw, ph, sx, sy, sw, sh);
-        }
-
-        function triggerJump(isFreshPress = false) {
-            if (gameState !== 'PLAYING') {
-                resetGame(gameState === 'GAMEOVER');
-                return;
-            }
-
-            const pSize = GAME_CONFIG.PLAYER_SIZE;
-
-            if (isFreshPress) {
-                for (let i = 0; i < obstacles.length; i++) {
-                    const obs = obstacles[i];
-                    if (obs.type === 'orb' && !obs.used) {
-                        const dist = Math.hypot(
-                            (player.x + pSize * 0.5) - (obs.x + obs.w * 0.5),
-                            (player.y + pSize * 0.5) - (obs.y + obs.h * 0.5)
-                        );
-                        if (dist <= 50) {
-                            obs.used = true;
-                            player.vy = GAME_CONFIG.JUMP_VELOCITY * 0.96;
-                            player.onGround = false;
-                            addPoints(5);
-                            sfxJump();
-                            spawnParticles(obs.x + obs.w * 0.5, obs.y + obs.h * 0.5, '#6ee7b7', 16);
-                            return;
-                        }
-                    }
-                }
-            }
-
-            if (player.mode === 'CUBE' && player.onGround) {
-                player.vy = GAME_CONFIG.JUMP_VELOCITY;
-                player.onGround = false;
-                sfxJump();
-                spawnParticles(player.x + pSize * 0.2, player.y + pSize, '#34d399', 9);
-            }
-        }
-
-        function triggerPlayerGameOver() {
-            gameState = 'GAMEOVER';
-            screenShake = 14;
-            sfxGameOver();
-            const pSize = GAME_CONFIG.PLAYER_SIZE;
-            spawnParticles(player.x + pSize * 0.5, player.y + pSize * 0.5, '#f87171', 34);
-        }
-
-        // =========================================================================
-        // 8. MAIN UPDATE LOOP (SMOOTH WARM-UP, SPEED CURVE, SUB-STEPPING & SHIELD)
-        // =========================================================================
-        function update(dt) {
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const pt = particles[i];
-                pt.x += pt.vx * dt;
-                pt.y += pt.vy * dt;
-                pt.vy += 650 * dt;
-                pt.life -= dt;
-                if (pt.life <= 0) particles.splice(i, 1);
-            }
-
-            if (screenShake > 0) {
-                screenShake = Math.max(0, screenShake - 55 * dt);
-            }
-
-            if (gameState !== 'PLAYING') return;
-
-            if (attemptBannerTimer > 0) {
-                attemptBannerTimer = Math.max(0, attemptBannerTimer - dt);
-            }
-
-            // Difficulty curve: gentle warm-up for first 15s, then gradually speeds up every 10 points
-            let warmupMultiplier = 1.0;
-            if (elapsedRunTime < 15.0) {
-                warmupMultiplier = 0.85 + (elapsedRunTime / 15.0) * 0.15;
-            }
-            const scoreSpeedBonus = 1.0 + Math.floor(currentScore / 10) * 0.02;
-            const currentSpeed = GAME_CONFIG.PLAYER_SPEED * warmupMultiplier * scoreSpeedBonus;
-
-            elapsedRunTime += dt;
-            const progressPct = Math.min(100, Math.floor((elapsedRunTime / GAME_CONFIG.LEVEL_DURATION_SEC) * 100));
-            progressEl.textContent = progressPct;
-
-            if (shieldRemainingSec > 0) {
-                shieldRemainingSec = Math.max(0, shieldRemainingSec - dt);
-            }
-
-            shieldSpawnTimer += dt;
-            if (shieldSpawnTimer >= GAME_CONFIG.SHIELD_SPAWN_SEC) {
-                shieldSpawnTimer = 0;
-                powerUps.push({
-                    x: canvasW + 80,
-                    y: groundY - 82,
-                    r: 16
-                });
-            }
-
-            if (spaceHeld && player.onGround && player.mode === 'CUBE') {
-                triggerJump(false);
-            }
-
-            // Progressive 6-Stage Geometry Dash Synth Music
-            updateSynthBeat(dt);
-
-            gridScrollX = (gridScrollX + currentSpeed * dt) % 80;
-            towerScrollX = (towerScrollX + currentSpeed * 0.25 * dt) % 240;
-
-            const pSize = GAME_CONFIG.PLAYER_SIZE;
-            const SUB_STEPS = 4;
-            const subDt = dt / SUB_STEPS;
-
-            for (let step = 0; step < SUB_STEPS; step++) {
-                const prevBottom = player.y + pSize;
-
-                if (player.mode === 'SHIP') {
-                    const accelY = spaceHeld ? GAME_CONFIG.SHIP_THRUST : GAME_CONFIG.SHIP_GRAVITY;
-                    player.vy = Math.max(-520, Math.min(540, player.vy + accelY * subDt));
-                    player.y += player.vy * subDt;
-                    player.onGround = false;
-
-                    if (player.y < 14) {
-                        player.y = 14;
-                        if (player.vy < 0) player.vy = 0;
-                    }
-                    if (player.y + pSize >= groundY) {
-                        player.y = groundY - pSize;
-                        if (player.vy > 0) player.vy = 0;
-                        player.onGround = true;
-                    }
-                } else {
-                    player.vy += GAME_CONFIG.GRAVITY * subDt;
-                    player.y += player.vy * subDt;
-                    player.onGround = false;
-
-                    if (player.y + pSize >= groundY) {
-                        player.y = groundY - pSize;
-                        player.vy = 0;
-                        player.onGround = true;
-                    }
-                }
-
-                for (let i = obstacles.length - 1; i >= 0; i--) {
-                    const obs = obstacles[i];
-                    obs.x -= currentSpeed * subDt;
-
-                    if (obs.x + obs.w < -140) {
-                        obstacles.splice(i, 1);
-                        continue;
-                    }
-
-                    if (!obs.passed && obs.x + obs.w < player.x) {
-                        obs.passed = true;
-                        addPoints(2);
-                    }
-
-                    if (obs.type === 'pad') {
-                        if (!obs.used && checkAABB(player.x, player.y, pSize, pSize, obs.x, obs.y - 4, obs.w, obs.h + 4)) {
-                            obs.used = true;
-                            player.vy = GAME_CONFIG.PAD_JUMP_VELOCITY;
-                            player.onGround = false;
-                            addPoints(4);
-                            sfxJumpPad();
-                            spawnParticles(obs.x + obs.w * 0.5, obs.y, '#fde047', 16);
-                        }
-                    } else if (obs.type === 'ship_portal' || obs.type === 'cube_portal') {
-                        if (!obs.used && checkAABB(player.x, player.y, pSize, pSize, obs.x, obs.y, obs.w, obs.h)) {
-                            obs.used = true;
-                            player.mode = obs.type === 'ship_portal' ? 'SHIP' : 'CUBE';
-                            player.vy = Math.min(player.vy, -180);
-                            addPoints(8);
-                            sfxPortalSwitch();
-                            spawnParticles(obs.x + obs.w * 0.5, player.y + pSize * 0.5, '#6ee7b7', 24);
-                        }
-                    } else if (obs.type === 'block') {
-                        if (
-                            player.x + pSize - 2 > obs.x &&
-                            player.x + 2 < obs.x + obs.w &&
-                            prevBottom <= obs.y + 8 &&
-                            player.y + pSize >= obs.y &&
-                            player.vy >= 0
-                        ) {
-                            player.y = obs.y - pSize;
-                            player.vy = 0;
-                            player.onGround = true;
-                        } else if (checkAABB(player.x + 1, player.y + 1, pSize - 2, pSize - 2, obs.x, obs.y, obs.w, obs.h)) {
-                            if (shieldRemainingSec > 0) {
-                                sfxShieldBlock();
-                                spawnParticles(obs.x + obs.w * 0.5, obs.y + obs.h * 0.5, '#fbbf24', 18);
-                                obstacles.splice(i, 1);
-                            } else {
-                                triggerPlayerGameOver();
-                                return;
-                            }
-                        }
-                    } else if (obs.type === 'spike' || obs.type === 'ceiling_spike') {
-                        if (checkSpikeHitbox(player.x + 2, player.y + 2, pSize - 4, pSize - 4, obs)) {
-                            if (shieldRemainingSec > 0) {
-                                sfxShieldBlock();
-                                spawnParticles(obs.x + obs.w * 0.5, obs.y + obs.h * 0.5, '#fbbf24', 18);
-                                obstacles.splice(i, 1);
-                            } else {
-                                triggerPlayerGameOver();
-                                return;
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (let i = powerUps.length - 1; i >= 0; i--) {
-                const pu = powerUps[i];
-                pu.x -= currentSpeed * dt;
-                if (pu.x + pu.r < -60) {
-                    powerUps.splice(i, 1);
-                    continue;
-                }
-                const dist = Math.hypot(
-                    (player.x + pSize * 0.5) - pu.x,
-                    (player.y + pSize * 0.5) - pu.y
-                );
-                if (dist <= pSize * 0.65 + pu.r) {
-                    shieldRemainingSec = GAME_CONFIG.SHIELD_DURATION_SEC;
-                    addPoints(10);
-                    sfxShieldPickup();
-                    spawnParticles(pu.x, pu.y, '#fde047', 24);
-                    powerUps.splice(i, 1);
-                }
-            }
-
-            if (portal) {
-                portal.x -= currentSpeed * dt;
-                if (checkAABB(player.x, player.y, pSize, pSize, portal.x, portal.y, portal.w, portal.h)) {
-                    gameState = 'WIN';
-                    addPoints(25);
-                    progressEl.textContent = '100';
-                    sfxWin();
-                    spawnParticles(portal.x + portal.w * 0.5, portal.y + portal.h * 0.5, '#a7f3d0', 48);
-                    return;
-                }
-            }
-
-            if (player.mode === 'SHIP') {
-                player.rotation = Math.max(-0.55, Math.min(0.55, player.vy * 0.0011));
-            } else if (!player.onGround) {
-                player.rotation += 7.4 * dt;
-            } else {
-                const quarterTurn = Math.PI * 0.5;
-                player.rotation = Math.round(player.rotation / quarterTurn) * quarterTurn;
-            }
-
-            player.trail.push({ x: player.x + pSize * 0.5, y: player.y + pSize * 0.5 });
-            if (player.trail.length > 18) {
-                player.trail.shift();
-            }
-        }
-
-        // =========================================================================
-        // 9. MAIN 3D PERSPECTIVE RENDER PIPELINE
-        // =========================================================================
-        function render() {
-            ctx.save();
-            if (screenShake > 0) {
-                const sx = (Math.random() - 0.5) * screenShake;
-                const sy = (Math.random() - 0.5) * screenShake;
-                ctx.translate(sx, sy);
-            }
-
-            const diffTheme = DIFFICULTY_LEVELS[currentDifficulty];
-            const runRatio = Math.min(1, elapsedRunTime / GAME_CONFIG.LEVEL_DURATION_SEC);
-            const shipShift = player.mode === 'SHIP' ? 24 : 0;
-            const hue = (diffTheme.baseHue + runRatio * diffTheme.hueSpan + shipShift) % 360;
-
-            // 1. Level-Themed Cyber Sky + Beat-Pulsing Geometry Dash Background Tiles
-            const skyGrad = ctx.createLinearGradient(0, 0, 0, canvasH);
-            skyGrad.addColorStop(0, `hsl(${hue}, 78%, 5%)`);
-            skyGrad.addColorStop(0.55, `hsl(${hue}, 74%, 11%)`);
-            skyGrad.addColorStop(1, `hsl(${hue}, 70%, 19%)`);
-            ctx.fillStyle = skyGrad;
-            ctx.fillRect(0, 0, canvasW, canvasH);
-
-            const bgTileSize = 96;
-            const pulseAlpha = 0.05 + beatPulse * 0.08;
-            ctx.strokeStyle = `hsla(${hue}, 85%, 62%, ${pulseAlpha + 0.05})`;
-            ctx.fillStyle = `hsla(${hue}, 85%, 55%, ${pulseAlpha})`;
-            ctx.lineWidth = 1.5;
-            for (let bx = -((towerScrollX * 0.45) % bgTileSize); bx < canvasW + bgTileSize; bx += bgTileSize) {
-                for (let by = 16; by < groundY - 24; by += bgTileSize) {
-                    const pad = 6 - beatPulse * 3;
-                    ctx.fillRect(bx + pad, by + pad, bgTileSize - pad * 2, bgTileSize - pad * 2);
-                    ctx.strokeRect(bx + pad, by + pad, bgTileSize - pad * 2, bgTileSize - pad * 2);
-                }
-            }
-
-            // 2. Distant 3D Cyber Monoliths (Themed per Difficulty)
-            for (let tx = -towerScrollX; tx < canvasW + 240; tx += 240) {
-                const h1 = 110 + ((Math.abs(Math.floor(tx / 240)) * 37) % 90);
-                draw3DBox(tx + 30, groundY - h1, 46, h1, 165, 225, {
-                    top: `hsla(${diffTheme.baseHue}, 75%, 45%, 0.24)`,
-                    side: `hsla(${diffTheme.baseHue}, 85%, 14%, 0.50)`,
-                    front: `hsla(${diffTheme.baseHue}, 80%, 22%, 0.38)`,
-                    stroke: `hsla(${diffTheme.baseHue}, 85%, 65%, 0.26)`
-                });
-            }
-
-            // 3. 3D Extruded Neon Runway Platform (Themed per Difficulty)
-            const trackZFront = 0;
-            const trackZBack = GAME_CONFIG.TRACK_DEPTH;
-            draw3DBox(-40, groundY, canvasW + 80, canvasH - groundY + 40, trackZFront, trackZBack, {
-                top: `hsl(${diffTheme.baseHue}, 78%, 18%)`,
-                side: `hsl(${diffTheme.baseHue}, 85%, 9%)`,
-                front: `hsl(${diffTheme.baseHue}, 88%, 7%)`,
-                stroke: diffTheme.accent
-            });
-
-            ctx.strokeStyle = `hsla(${diffTheme.baseHue}, 85%, 65%, 0.34)`;
-            ctx.lineWidth = 1.4;
-            for (let gx = -gridScrollX; gx < canvasW + 80; gx += 80) {
-                const p1 = project3D(gx, groundY, trackZFront);
-                const p2 = project3D(gx, groundY, trackZBack);
-                ctx.beginPath();
-                ctx.moveTo(p1.x, p1.y);
-                ctx.lineTo(p2.x, p2.y);
-                ctx.stroke();
-            }
-            const midZ = trackZBack * 0.5;
-            const laneLeft = project3D(-40, groundY, midZ);
-            const laneRight = project3D(canvasW + 40, groundY, midZ);
-            ctx.beginPath();
-            ctx.moveTo(laneLeft.x, laneLeft.y);
-            ctx.lineTo(laneRight.x, laneRight.y);
-            ctx.stroke();
-
-            const frontEdgeL = project3D(0, groundY, trackZFront);
-            const frontEdgeR = project3D(canvasW, groundY, trackZFront);
-            ctx.strokeStyle = diffTheme.accent;
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(frontEdgeL.x, frontEdgeL.y);
-            ctx.lineTo(frontEdgeR.x, frontEdgeR.y);
-            ctx.stroke();
-
-            // 4. 3D Obstacles (Themed Blocks per Difficulty)
-            const obsZFront = 12;
-            const obsZBack = 62;
-            const nowSec = performance.now() * 0.008;
-
-            for (let i = 0; i < obstacles.length; i++) {
-                const obs = obstacles[i];
-                if (obs.type === 'block') {
-                    draw3DBox(obs.x, obs.y, obs.w, obs.h, obsZFront, obsZBack, diffTheme.blockColors);
-                    if (obs.hasAntenna) {
-                        const zMid = (obsZFront + obsZBack) * 0.5;
-                        const antBase = project3D(obs.x + obs.w * 0.5, obs.y, zMid);
-                        const antTop = project3D(obs.x + obs.w * 0.5, obs.y - 22, zMid);
-                        ctx.strokeStyle = diffTheme.accent;
-                        ctx.lineWidth = 2;
-                        ctx.beginPath();
-                        ctx.moveTo(antBase.x, antBase.y);
-                        ctx.lineTo(antTop.x, antTop.y);
-                        ctx.stroke();
-
-                        ctx.strokeStyle = diffTheme.accent;
-                        ctx.lineWidth = 2.6;
-                        ctx.beginPath();
-                        ctx.arc(antTop.x, antTop.y, 7 * antTop.scale, 0, Math.PI * 2);
-                        ctx.stroke();
-                    }
-                } else if (obs.type === 'spike') {
-                    draw3DPyramidSpike(obs.x, obs.y, obs.w, obs.h, obsZFront + 4, obsZBack - 4, false);
-                } else if (obs.type === 'ceiling_spike') {
-                    draw3DHangingChainSpike(obs.x, obs.y, obs.w, obs.h, obsZFront + 4, obsZBack - 4);
-                } else if (obs.type === 'pad') {
-                    draw3DBox(obs.x, obs.y, obs.w, obs.h, obsZFront + 4, obsZBack - 4, {
-                        top: '#fde047',
-                        side: '#eab308',
-                        front: '#fef08a',
-                        stroke: '#ffffff'
-                    });
-                    const padMid = project3D(obs.x + obs.w * 0.5, obs.y - 6 - Math.sin(nowSec * 3) * 4, (obsZFront + obsZBack) * 0.5);
-                    ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.arc(padMid.x, padMid.y, 12 * padMid.scale, Math.PI, 0);
-                    ctx.stroke();
-                } else if (obs.type === 'ship_portal' || obs.type === 'cube_portal') {
-                    const isShipGate = obs.type === 'ship_portal';
-                    const pCenter = project3D(obs.x + obs.w * 0.5, obs.y + obs.h * 0.5, (obsZFront + obsZBack) * 0.5);
-                    const rx = (obs.w * 0.44) * pCenter.scale;
-                    const ry = (obs.h * 0.48) * pCenter.scale;
-
-                    ctx.save();
-                    ctx.translate(pCenter.x, pCenter.y);
-                    ctx.strokeStyle = isShipGate ? '#f472b6' : '#38bdf8';
-                    ctx.lineWidth = 6;
-                    ctx.beginPath();
-                    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-                    ctx.stroke();
-
-                    ctx.strokeStyle = '#ecfdf5';
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.ellipse(0, 0, rx * 0.72, ry * 0.82, 0, 0, Math.PI * 2);
-                    ctx.stroke();
-
-                    ctx.fillStyle = '#ecfdf5';
-                    ctx.font = '900 10px Inter, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(isShipGate ? 'SHIP' : 'CUBE', 0, -ry - 8);
-                    ctx.restore();
-                } else if (obs.type === 'orb') {
-                    const orbCenter = project3D(obs.x + obs.w * 0.5, obs.y + obs.h * 0.5, (obsZFront + obsZBack) * 0.5);
-                    const r = (13 + Math.sin(nowSec) * 2.5) * orbCenter.scale;
-                    ctx.save();
-                    ctx.strokeStyle = obs.used ? 'rgba(110, 231, 183, 0.35)' : '#6ee7b7';
-                    ctx.lineWidth = 3;
-                    for (let seg = 0; seg < 4; seg++) {
-                        const a0 = nowSec * 0.4 + seg * (Math.PI * 0.5) + 0.18;
-                        const a1 = a0 + Math.PI * 0.34;
-                        ctx.beginPath();
-                        ctx.arc(orbCenter.x, orbCenter.y, r + 5 * orbCenter.scale, a0, a1);
-                        ctx.stroke();
-                    }
-
-                    ctx.fillStyle = obs.used ? 'rgba(52, 211, 153, 0.25)' : '#34d399';
-                    ctx.beginPath();
-                    ctx.arc(orbCenter.x, orbCenter.y, r * 0.72, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.restore();
-                }
-            }
-
-            // 4b. Rare Glowing 5-Second Shield Power-Up Items
-            for (let i = 0; i < powerUps.length; i++) {
-                const pu = powerUps[i];
-                const puProj = project3D(pu.x, pu.y + Math.sin(nowSec * 0.9) * 6, (obsZFront + obsZBack) * 0.5);
-                const r = pu.r * puProj.scale;
-
-                ctx.save();
-                ctx.translate(puProj.x, puProj.y);
-                ctx.strokeStyle = '#fde047';
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
-                ctx.stroke();
-
-                ctx.fillStyle = '#facc15';
-                ctx.beginPath();
-                ctx.moveTo(0, -r);
-                ctx.lineTo(r * 0.85, -r * 0.45);
-                ctx.lineTo(r * 0.7, r * 0.55);
-                ctx.lineTo(0, r);
-                ctx.lineTo(-r * 0.7, r * 0.55);
-                ctx.lineTo(-r * 0.85, -r * 0.45);
-                ctx.closePath();
-                ctx.fill();
-                ctx.strokeStyle = '#ecfdf5';
-                ctx.lineWidth = 2;
-                ctx.stroke();
-                ctx.restore();
-            }
-
-            // 5. 3D Ring Victory Portal at 100%
-            if (portal) {
-                const pCenter = project3D(portal.x + portal.w * 0.5, portal.y + portal.h * 0.5, (obsZFront + obsZBack) * 0.5);
-                const rx = (portal.w * 0.46) * pCenter.scale;
-                const ry = (portal.h * 0.48) * pCenter.scale;
-                const t = performance.now() * 0.005;
-
-                ctx.save();
-                ctx.translate(pCenter.x, pCenter.y);
-
-                ctx.fillStyle = '#02120a';
-                ctx.strokeStyle = '#6ee7b7';
-                ctx.lineWidth = 5;
-                ctx.beginPath();
-                ctx.ellipse(8 * pCenter.scale, 0, rx, ry, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
-                ctx.strokeStyle = '#ecfdf5';
-                ctx.lineWidth = 6;
-                ctx.beginPath();
-                ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.strokeStyle = '#34d399';
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.ellipse(0, 0, rx * 0.72, ry * 0.82, 0, 0, Math.PI * 2);
-                ctx.stroke();
-
-                for (let k = 0; k < 8; k++) {
-                    const ang = t * 1.4 + (k * Math.PI * 2) / 8;
-                    const px = Math.cos(ang) * (rx + 10 * pCenter.scale);
-                    const py = Math.sin(ang) * (ry + 10 * pCenter.scale);
-                    ctx.fillStyle = k % 2 === 0 ? '#a7f3d0' : '#34d399';
-                    ctx.fillRect(px - 3, py - 3, 6, 6);
-                }
-
-                ctx.fillStyle = '#ecfdf5';
-                ctx.font = '900 12px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('100% PORTAL', 0, -ry - 14);
-                ctx.restore();
-            }
-
-            // 6. Player 3D Ribbon Trail & Dynamic Ground Shadow
-            const pSize = GAME_CONFIG.PLAYER_SIZE;
-            if (gameState !== 'GAMEOVER' && player.trail.length > 1) {
-                for (let i = 1; i < player.trail.length; i++) {
-                    const ratio = i / player.trail.length;
-                    const pt1 = project3D(player.trail[i - 1].x, player.trail[i - 1].y, 37);
-                    const pt2 = project3D(player.trail[i].x, player.trail[i].y, 37);
-                    ctx.strokeStyle = shieldRemainingSec > 0
-                        ? `rgba(250, 204, 21, ${ratio * 0.75})`
-                        : `hsla(${135 + ratio * 35}, 95%, 62%, ${ratio * 0.65})`;
-                    ctx.lineWidth = Math.max(2, (pSize * 0.56) * ratio * pt2.scale);
-                    ctx.lineCap = 'round';
-                    ctx.beginPath();
-                    ctx.moveTo(pt1.x, pt1.y);
-                    ctx.lineTo(pt2.x, pt2.y);
-                    ctx.stroke();
-                }
-            }
-
-            if (gameState !== 'GAMEOVER') {
-                const heightAboveGround = Math.max(0, groundY - (player.y + pSize));
-                const shadowFactor = Math.max(0.25, 1 - heightAboveGround / 260);
-                const shCenter = project3D(player.x + pSize * 0.5, groundY, 37);
-                ctx.fillStyle = `rgba(2, 18, 10, ${0.55 * shadowFactor})`;
-                ctx.beginPath();
-                ctx.ellipse(shCenter.x, shCenter.y, (pSize * 0.55) * shadowFactor * shCenter.scale, 7 * shadowFactor, 0, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            // 7. True 3D Rotating Emerald Player Cube OR Rocket Ship (+ Active Shield Bubble)
-            if (gameState !== 'GAMEOVER') {
-                const cx = player.x + pSize * 0.5;
-                const cy = player.y + pSize * 0.5;
-
-                if (player.mode === 'SHIP') {
-                    const shipProj = project3D(cx, cy, 34);
-                    const s = shipProj.scale;
-                    ctx.save();
-                    ctx.translate(shipProj.x, shipProj.y);
-                    ctx.rotate(player.rotation);
-
-                    if (spaceHeld && gameState === 'PLAYING') {
-                        ctx.fillStyle = '#fde047';
-                        ctx.beginPath();
-                        ctx.moveTo(-22 * s, -4 * s);
-                        ctx.lineTo((-34 - Math.random() * 10) * s, 3 * s);
-                        ctx.lineTo(-22 * s, 9 * s);
-                        ctx.closePath();
-                        ctx.fill();
-                    }
-
-                    ctx.fillStyle = '#34d399';
-                    ctx.strokeStyle = '#022c1b';
-                    ctx.lineWidth = 1.8;
-                    ctx.fillRect(-9 * s, -15 * s, 18 * s, 16 * s);
-                    ctx.strokeRect(-9 * s, -15 * s, 18 * s, 16 * s);
-                    ctx.fillStyle = '#ecfdf5';
-                    ctx.fillRect(1 * s, -12 * s, 4 * s, 4 * s);
-
-                    ctx.fillStyle = '#10b981';
-                    ctx.strokeStyle = '#ecfdf5';
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.moveTo(-22 * s, -2 * s);
-                    ctx.lineTo(14 * s, -2 * s);
-                    ctx.lineTo(26 * s, 6 * s);
-                    ctx.lineTo(12 * s, 15 * s);
-                    ctx.lineTo(-20 * s, 15 * s);
-                    ctx.lineTo(-25 * s, 6 * s);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.stroke();
-                    ctx.restore();
-                } else {
-                    const half = pSize * 0.5;
-                    const cosA = Math.cos(player.rotation);
-                    const sinA = Math.sin(player.rotation);
-
-                    const localCorners = [
-                        { lx: -half, ly: -half },
-                        { lx: half, ly: -half },
-                        { lx: half, ly: half },
-                        { lx: -half, ly: half }
-                    ];
-
-                    const frontPts = localCorners.map(c => {
-                        const rx = cx + c.lx * cosA - c.ly * sinA;
-                        const ry = cy + c.lx * sinA + c.ly * cosA;
-                        return project3D(rx, ry, 19);
-                    });
-
-                    const backPts = localCorners.map(c => {
-                        const rx = cx + c.lx * cosA - c.ly * sinA;
-                        const ry = cy + c.lx * sinA + c.ly * cosA;
-                        return project3D(rx, ry, 55);
-                    });
-
-                    for (let i = 0; i < 4; i++) {
-                        const next = (i + 1) % 4;
-                        ctx.fillStyle = i === 0 ? '#6ee7b7' : i === 1 ? '#059669' : '#047857';
-                        ctx.beginPath();
-                        ctx.moveTo(frontPts[i].x, frontPts[i].y);
-                        ctx.lineTo(frontPts[next].x, frontPts[next].y);
-                        ctx.lineTo(backPts[next].x, backPts[next].y);
-                        ctx.lineTo(backPts[i].x, backPts[i].y);
-                        ctx.closePath();
-                        ctx.fill();
-                        ctx.strokeStyle = '#ecfdf5';
-                        ctx.lineWidth = 1.4;
-                        ctx.stroke();
-                    }
-
-                    ctx.fillStyle = '#34d399';
-                    ctx.beginPath();
-                    ctx.moveTo(frontPts[0].x, frontPts[0].y);
-                    ctx.lineTo(frontPts[1].x, frontPts[1].y);
-                    ctx.lineTo(frontPts[2].x, frontPts[2].y);
-                    ctx.lineTo(frontPts[3].x, frontPts[3].y);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.strokeStyle = '#022c1b';
-                    ctx.lineWidth = 2.2;
-                    ctx.stroke();
-
-                    const coreProj = project3D(cx, cy, 19);
-                    const s = coreProj.scale;
-                    ctx.save();
-                    ctx.translate(coreProj.x, coreProj.y);
-                    ctx.rotate(player.rotation);
-
-                    ctx.fillStyle = shieldRemainingSec > 0 ? '#fde047' : '#ecfdf5';
-                    ctx.strokeStyle = '#022c1b';
-                    ctx.lineWidth = 1.6;
-                    ctx.fillRect(-10 * s, -9 * s, 7 * s, 7 * s);
-                    ctx.strokeRect(-10 * s, -9 * s, 7 * s, 7 * s);
-
-                    ctx.fillRect(3 * s, -9 * s, 7 * s, 7 * s);
-                    ctx.strokeRect(3 * s, -9 * s, 7 * s, 7 * s);
-
-                    ctx.fillRect(-10 * s, 2 * s, 20 * s, 6 * s);
-                    ctx.strokeRect(-10 * s, 2 * s, 20 * s, 6 * s);
-                    ctx.restore();
-                }
-
-                if (shieldRemainingSec > 0) {
-                    const shieldProj = project3D(cx, cy, 37);
-                    const shieldRadius = pSize * 0.92 * shieldProj.scale;
-                    ctx.save();
-                    ctx.strokeStyle = '#fde047';
-                    ctx.lineWidth = 3;
-                    ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
-                    ctx.beginPath();
-                    ctx.arc(shieldProj.x, shieldProj.y, shieldRadius, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-                    ctx.restore();
-                }
-            }
-
-            // 8. Burst Particles
-            for (let i = 0; i < particles.length; i++) {
-                const pt = particles[i];
-                const projPt = project3D(pt.x, pt.y, 37);
-                ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-                ctx.fillStyle = pt.color;
-                ctx.fillRect(projPt.x - pt.size * 0.5, projPt.y - pt.size * 0.5, pt.size, pt.size);
-            }
-            ctx.globalAlpha = 1;
-
-            // 9. Top Progress Bar, 6-Stage Music Layer Badge & Active Shield Timer Bar
-            const barW = Math.min(360, canvasW * 0.48);
-            const barH = 10;
-            const barX = (canvasW - barW) * 0.5;
-            const barY = 16;
-            const pct = Math.min(1, elapsedRunTime / GAME_CONFIG.LEVEL_DURATION_SEC);
-
-            ctx.fillStyle = 'rgba(2, 18, 10, 0.78)';
-            ctx.fillRect(barX, barY, barW, barH);
-            ctx.fillStyle = DIFFICULTY_LEVELS[currentDifficulty].accent;
-            ctx.fillRect(barX, barY, barW * pct, barH);
-            ctx.strokeStyle = '#6ee7b7';
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(barX, barY, barW, barH);
-
-            const stageInfo = getMusicStageInfo(pct);
-            ctx.fillStyle = '#a7f3d0';
-            ctx.font = '800 11px Inter, sans-serif';
-            ctx.textAlign = 'left';
-            ctx.fillText(`${DIFFICULTY_LEVELS[currentDifficulty].name} ${DIFFICULTY_LEVELS[currentDifficulty].stars}  |  ${stageInfo.label}`, barX, barY + 24);
-
-            if (shieldRemainingSec > 0 && gameState === 'PLAYING') {
-                const shBarW = 200;
-                const shBarH = 12;
-                const shBarX = (canvasW - shBarW) * 0.5;
-                const shBarY = barY + 34;
-                const shRatio = shieldRemainingSec / GAME_CONFIG.SHIELD_DURATION_SEC;
-
-                ctx.fillStyle = 'rgba(2, 18, 10, 0.85)';
-                ctx.fillRect(shBarX, shBarY, shBarW, shBarH);
-                ctx.fillStyle = '#facc15';
-                ctx.fillRect(shBarX, shBarY, shBarW * shRatio, shBarH);
-                ctx.strokeStyle = '#fef08a';
-                ctx.lineWidth = 1.5;
-                ctx.strokeRect(shBarX, shBarY, shBarW, shBarH);
-
-                ctx.fillStyle = '#fef08a';
-                ctx.font = '800 11px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(`SHIELD ACTIVE: ${shieldRemainingSec.toFixed(1)}s`, canvasW * 0.5, shBarY + 24);
-            }
-
-            if (gameState === 'PLAYING' && attemptBannerTimer > 0) {
-                ctx.save();
-                ctx.globalAlpha = Math.min(1, attemptBannerTimer * 1.4);
-                ctx.fillStyle = '#ecfdf5';
-                ctx.font = '900 26px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(`ATTEMPT ${attemptCount}`, canvasW * 0.5, canvasH * 0.34);
-                ctx.restore();
-            }
-
-            // 10. Start, Game Over, and Victory Overlays
-            if (gameState !== 'PLAYING') {
-                ctx.fillStyle = 'rgba(2, 18, 10, 0.78)';
-                ctx.fillRect(0, 0, canvasW, canvasH);
-
-                const diffInfo = DIFFICULTY_LEVELS[currentDifficulty];
-                ctx.textAlign = 'center';
-
-                if (gameState === 'START') {
-                    ctx.fillStyle = '#6ee7b7';
-                    ctx.font = '900 32px Inter, sans-serif';
-                    ctx.fillText(`${diffInfo.name} (${diffInfo.stars})`, canvasW * 0.5, canvasH * 0.37);
-                    ctx.fillStyle = '#ecfdf5';
-                    ctx.font = '600 15px Inter, sans-serif';
-                    ctx.fillText(diffInfo.subtitle, canvasW * 0.5, canvasH * 0.46);
-                    ctx.fillStyle = '#fde047';
-                    ctx.font = '800 13px Inter, sans-serif';
-                    ctx.fillText('Music builds across 6 stages the farther you get! Press SPACE or Click to Launch!', canvasW * 0.5, canvasH * 0.55);
-                } else if (gameState === 'GAMEOVER') {
-                    ctx.fillStyle = '#f87171';
-                    ctx.font = '900 34px Inter, sans-serif';
-                    ctx.fillText('GAME OVER!', canvasW * 0.5, canvasH * 0.33);
-
-                    ctx.fillStyle = '#ecfdf5';
-                    ctx.font = '800 20px Inter, sans-serif';
-                    ctx.fillText(`Final Score: ${currentScore}   |   Best Score: ${bestScoreByDifficulty[currentDifficulty]}`, canvasW * 0.5, canvasH * 0.44);
-
-                    ctx.fillStyle = '#a7f3d0';
-                    ctx.font = '600 14px Inter, sans-serif';
-                    ctx.fillText(`Reached ${progressEl.textContent}% on ${diffInfo.name} (${diffInfo.stars})`, canvasW * 0.5, canvasH * 0.52);
-
-                    ctx.fillStyle = '#6ee7b7';
-                    ctx.font = '800 15px Inter, sans-serif';
-                    ctx.fillText('Press R, SPACE, or Click Anywhere to Restart Right Away', canvasW * 0.5, canvasH * 0.62);
-                } else if (gameState === 'WIN') {
-                    ctx.fillStyle = '#6ee7b7';
-                    ctx.font = '900 34px Inter, sans-serif';
-                    ctx.fillText(`${diffInfo.name} MARATHON COMPLETE!`, canvasW * 0.5, canvasH * 0.34);
-                    ctx.fillStyle = '#ecfdf5';
-                    ctx.font = '800 20px Inter, sans-serif';
-                    ctx.fillText(`Final Score: ${currentScore}   |   Best Score: ${bestScoreByDifficulty[currentDifficulty]}`, canvasW * 0.5, canvasH * 0.45);
-                    ctx.fillStyle = '#fde047';
-                    ctx.font = '800 15px Inter, sans-serif';
-                    ctx.fillText('Press R, SPACE, or Click Anywhere to Play Again!', canvasW * 0.5, canvasH * 0.56);
-                }
-            }
-
-            ctx.restore();
-        }
-
-        // =========================================================================
-        // 10. CONTROLS & MAIN ANIMATION LOOP
-        // =========================================================================
-        document.querySelectorAll('.diff-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                selectDifficulty(btn.dataset.diff);
-                btn.blur();
-            });
-        });
-
-        window.addEventListener('keydown', (e) => {
-            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
-                e.preventDefault();
-                if (!spaceHeld) {
-                    spaceHeld = true;
-                    triggerJump(true);
-                }
-            } else if (e.code === 'KeyR') {
-                resetGame(true);
-            } else if (e.code === 'Digit1') {
-                selectDifficulty('EASY');
-            } else if (e.code === 'Digit2') {
-                selectDifficulty('NORMAL');
-            } else if (e.code === 'Digit3') {
-                selectDifficulty('HARD');
-            } else if (e.code === 'Digit4') {
-                selectDifficulty('DEMON');
-            } else if (e.code === 'KeyZ' && practiceMode) {
-                savePracticeCheckpoint();
-            } else if (e.code === 'KeyX' && practiceMode && checkpoints.length > 0) {
-                checkpoints.pop();
-            }
-        });
-
-        window.addEventListener('keyup', (e) => {
-            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
-                spaceHeld = false;
-            }
-        });
-
-        canvas.addEventListener('pointerdown', (e) => {
-            e.preventDefault();
-            spaceHeld = true;
-            triggerJump(true);
-        });
-        window.addEventListener('pointerup', () => {
-            spaceHeld = false;
-        });
-
-        const jumpBtn = document.getElementById('jump-btn');
-        jumpBtn.addEventListener('pointerdown', (e) => {
-            e.preventDefault();
-            spaceHeld = true;
-            triggerJump(true);
-        });
-        jumpBtn.addEventListener('pointerup', () => {
-            spaceHeld = false;
-        });
-
-        practiceBtn.addEventListener('click', () => {
-            practiceMode = !practiceMode;
-            checkpoints = [];
-            practiceBtn.textContent = practiceMode ? 'PRACTICE: ON [Z/X]' : 'PRACTICE: OFF';
-            practiceBtn.blur();
-        });
-
-        camBtn.addEventListener('click', () => {
-            dynamic3DCamera = !dynamic3DCamera;
-            camBtn.textContent = dynamic3DCamera ? '3D ANGLE: DYNAMIC' : '3D ANGLE: LOCKED';
-            camBtn.blur();
-        });
-
-        document.getElementById('restart-btn').addEventListener('click', () => {
-            resetGame(true);
-            document.getElementById('restart-btn').blur();
-        });
-
-        soundBtn.addEventListener('click', () => {
-            soundEnabled = !soundEnabled;
-            soundBtn.textContent = soundEnabled ? '🔊 UNMUTED' : '🔇 MUTED';
-            soundBtn.classList.toggle('muted', !soundEnabled);
-            if (soundEnabled) ensureAudioContext();
-            soundBtn.blur();
-        });
-
-        let lastTimestamp = 0;
-        function gameLoop(timestamp) {
-            if (!lastTimestamp) lastTimestamp = timestamp;
-            const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
-            lastTimestamp = timestamp;
-
-            update(dt);
-            render();
-            requestAnimationFrame(gameLoop);
-        }
-
-        window.onload = function () {
-            selectDifficulty('NORMAL');
-            requestAnimationFrame(gameLoop);
+        
+        // Your favorite colors for the particles
+        const colors = ['#330707', '#187814', '#a15a03', '#020538'];
+
+        // Mouse object to track position
+        const mouse = {
+            x: null,
+            y: null,
+            radius: 150 // Distance particles will react/connect to the mouse
         };
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+        });
+
+        // Prevent mouse position from lingering when leaving the window
+        window.addEventListener('mouseout', () => {
+            mouse.x = undefined;
+            mouse.y = undefined;
+        });
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor() {
+                this.radius = Math.random() * 3 + 1;
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.dx = (Math.random() - 0.5) * 1.5;
+                this.dy = (Math.random() - 0.5) * 1.5;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+
+            update() {
+                // Bounce off edges
+                if (this.x + this.radius > width || this.x - this.radius < 0) this.dx = -this.dx;
+                if (this.y + this.radius > height || this.y - this.radius < 0) this.dy = -this.dy;
+
+                this.x += this.dx;
+                this.y += this.dy;
+
+                // Mouse interaction - slow push away
+                if (mouse.x != null && mouse.y != null) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < mouse.radius) {
+                        const forceDirectionX = dx / distance;
+                        const forceDirectionY = dy / distance;
+                        const force = (mouse.radius - distance) / mouse.radius;
+                        
+                        this.x -= forceDirectionX * force * 2;
+                        this.y -= forceDirectionY * force * 2;
+                    }
+                }
+
+                this.draw();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            // Number of particles depends on screen width to keep performance good
+            const numParticles = Math.floor((width * height) / 15000); 
+            for (let i = 0; i < numParticles; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function connectParticles() {
+            let maxDistance = 120; // How close particles need to be to connect to each other
+            
+            for (let a = 0; a < particles.length; a++) {
+                for (let b = a; b < particles.length; b++) {
+                    let dx = particles[a].x - particles[b].x;
+                    let dy = particles[a].y - particles[b].y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < maxDistance) {
+                        // Dynamic opacity based on distance
+                        let opacity = 1 - (distance / maxDistance);
+                        ctx.strokeStyle = `rgba(161, 90, 3, ${opacity * 0.4})`; // Uses golden orange for web lines
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[a].x, particles[a].y);
+                        ctx.lineTo(particles[b].x, particles[b].y);
+                        ctx.stroke();
+                    }
+                }
+                
+                // Connect particles to mouse
+                if (mouse.x != null && mouse.y != null) {
+                    let dxMouse = particles[a].x - mouse.x;
+                    let dyMouse = particles[a].y - mouse.y;
+                    let distanceMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
+
+                    if (distanceMouse < mouse.radius) {
+                        let opacity = 1 - (distanceMouse / mouse.radius);
+                        ctx.strokeStyle = `rgba(24, 120, 20, ${opacity * 0.8})`; // Forest green lines to mouse
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[a].x, particles[a].y);
+                        ctx.lineTo(mouse.x, mouse.y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+            }
+            connectParticles();
+        }
+
+        initParticles();
+        animate();
     </script>
 </body>
 </html>
