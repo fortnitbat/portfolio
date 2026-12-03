@@ -3,400 +3,943 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hunter CS Portfolio</title>
+    <title>Neon Grid Dash 2D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
-
-        :root {
-            --dark-red: #330707;
-            --forest-green: #187814;
-            --gold-orange: #a15a03;
-            --dark-blue: #020538;
-        }
-
         body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            min-height: 100vh;
-            font-family: 'Nunito', sans-serif;
-            color: white;
-            background-color: #010215; /* Very dark background to let colors pop */
-            overflow-x: hidden;
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: #020617; color: white;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden; touch-action: none; user-select: none;
         }
-
-        /* Fullscreen Interactive Canvas Background */
-        #canvas-bg {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: -1; /* Keep it behind everything */
+        canvas { display: block; width: 100%; height: 100%; }
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        .pointer-events-auto { pointer-events: auto; }
+        
+        /* GD-style Level Select Buttons */
+        .level-btn {
+            background: rgba(30, 41, 59, 0.8);
+            border: 2px solid #334155;
+            transition: all 0.2s;
         }
-
-        .container {
-            position: relative;
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 4rem 2rem;
-            z-index: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        /* Glassmorphism Header */
-        header {
-            text-align: center;
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            padding: 2rem 3rem;
-            border-radius: 20px;
-            margin-bottom: 3rem;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            max-width: 800px;
-        }
-
-        h1 {
-            font-size: clamp(2rem, 5vw, 3.5rem);
-            margin: 0 0 1rem 0;
-            text-shadow: 2px 2px 0px var(--gold-orange);
-            color: #ffffff;
-        }
-
-        p.description {
-            font-size: 1.1rem;
-            line-height: 1.6;
-            margin: 0;
-            opacity: 0.9;
-        }
-
-        /* Filters */
-        .filters {
-            display: flex;
-            gap: 1rem;
-            margin-bottom: 3rem;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        .filter-btn {
-            background: rgba(2, 5, 56, 0.6); /* Dark blue glass */
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            color: white;
-            padding: 10px 25px;
-            border-radius: 30px;
-            font-size: 1.1rem;
-            font-family: 'Nunito', sans-serif;
-            font-weight: 700;
-            cursor: pointer;
-            backdrop-filter: blur(5px);
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-        }
-
-        .filter-btn:hover {
-            background: var(--forest-green);
-            transform: translateY(-3px);
-            border-color: var(--forest-green);
-            box-shadow: 0 8px 20px rgba(24, 120, 20, 0.4);
-        }
-
-        /* Glassmorphism Project Grid */
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 2rem;
-            width: 100%;
-        }
-
-        /* EXACT 3-LINE FORMAT STYLING */
-        a.card {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
-            background: rgba(255, 255, 255, 0.05);
+        .level-btn:hover { background: rgba(51, 65, 85, 0.9); border-color: #10b981; transform: scale(1.05); }
+        .level-btn.locked { opacity: 0.5; filter: grayscale(100%); cursor: not-allowed; }
+        
+        /* UI Panels */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
             backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            border-top: 4px solid var(--gold-orange);
-            border-radius: 15px;
-            text-decoration: none;
-            color: white;
-            position: relative;
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-            animation: fadeIn 0.4s ease-out forwards;
-            overflow: hidden;
-        }
-
-        a.card:hover {
-            transform: translateY(-10px) scale(1.02);
-            background: rgba(255, 255, 255, 0.1);
-            border-top-color: var(--forest-green);
-            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
-        }
-
-        .card-img {
-            width: 100%;
-            height: 160px;
-            object-fit: cover;
-            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .card-content {
-            padding: 1.5rem;
-            text-align: center;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        a.card h3 {
-            font-size: 1.5rem;
-            margin: 0 0 0.5rem 0;
-            font-weight: 900;
-        }
-
-        a.card p {
-            margin: 0;
-            font-size: 0.95rem;
-            color: rgba(255, 255, 255, 0.7);
-            font-style: italic;
-        }
-
-        a.card::before {
-            content: attr(data-category);
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            background: rgba(51, 7, 7, 0.9); /* Dark red */
-            border: 1px solid var(--dark-red);
-            padding: 4px 10px;
-            border-radius: 8px;
-            font-size: 0.75rem;
-            font-weight: 900;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            z-index: 2;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: scale(0.9); }
-            to { opacity: 1; transform: scale(1); }
+            border: 2px solid rgba(16, 185, 129, 0.4);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
         }
     </style>
 </head>
 <body>
+    <canvas id="gameCanvas"></canvas>
 
-    <!-- Interactive Canvas Background -->
-    <canvas id="canvas-bg"></canvas>
-
-    <div class="container">
-        <header>
-            <h1>Hunter CS Portfolio</h1>
-            <p class="description">I need to clean this page up and make it look cool, but just be a portfolio for all of the other projects i am going to make.</p>
-        </header>
-
-        <div class="filters">
-            <button class="filter-btn" onclick="filterWork('all')">All</button>
-            <button class="filter-btn" onclick="filterWork('sims')">Sims</button>
-            <button class="filter-btn" onclick="filterWork('sites')">Sites</button>
-            <button class="filter-btn" onclick="filterWork('games')">Games</button>
-            <button class="filter-btn" onclick="filterWork('other')">Other</button>
+    <div id="ui-layer" class="flex flex-col items-center justify-center">
+        <!-- TOP HUD (While Playing) -->
+        <div id="hud" class="hidden absolute top-0 w-full p-4 flex flex-col items-center">
+            <!-- Progress Bar -->
+            <div class="w-full max-w-2xl bg-slate-800 rounded-full h-4 border-2 border-slate-700 overflow-hidden relative shadow-lg">
+                <div id="hud-progress" class="bg-gradient-to-r from-emerald-400 to-emerald-300 h-full w-0 transition-all duration-100"></div>
+                <div id="hud-percent" class="absolute inset-0 flex items-center justify-center text-[10px] font-black text-white drop-shadow-md">0%</div>
+            </div>
+            <div class="flex justify-between w-full max-w-2xl mt-2 px-2">
+                <div id="hud-attempts" class="text-sm font-bold text-slate-300">Attempt 1</div>
+                <button id="btn-pause" class="pointer-events-auto text-sm font-bold text-emerald-400 hover:text-emerald-300">⏸ Pause (ESC)</button>
+            </div>
         </div>
 
-        <div class="grid" id="project-grid">
-            <!-- Project Card 1 -->
-            <a class="card" href="https://fortnitbat.github.io/portfolio/sim1" target="_blank" data-category="sims">
-                <img class="card-img" src="https://placehold.co/400x200/330707/ffffff?text=Sim+1" alt="Sim 1 Preview">
-                <div class="card-content">
-                    <h3>Sim 1</h3>
-                    <p>description coming soon</p>
-                </div>
-            </a>
+        <!-- MAIN MENU -->
+        <div id="screen-menu" class="glass-panel rounded-3xl p-8 max-w-4xl w-full mx-4 flex flex-col items-center text-center pointer-events-auto">
+            <h1 class="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400 mb-2 drop-shadow-lg tracking-tight">NEON GRID DASH</h1>
+            <p class="text-slate-400 font-bold mb-8">Select a Level to Play • Press Space to Jump</p>
             
-            <!-- Project Card 2 -->
-            <a class="card" href="https://fortnitbat.github.io/portfolio/sim2.html" target="_blank" data-category="sims">
-                <img class="card-img" src="https://placehold.co/400x200/020538/ffffff?text=Sim+2" alt="Sim 2 Preview">
-                <div class="card-content">
-                    <h3>Sim 2</h3>
-                    <p>description coming soon</p>
-                </div>
-            </a>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 w-full" id="level-grid">
+                <!-- Buttons injected by JS -->
+            </div>
+            
+            <div class="mt-8 flex gap-4">
+                <button id="btn-mute" class="pointer-events-auto px-6 py-3 rounded-xl font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🔊 Sound: ON</button>
+            </div>
+        </div>
 
-            <!-- Project Card 3 -->
-            <a class="card" href="https://fortnitbat.github.io/portfolio/game1.html" target="_blank" data-category="games">
-                <img class="card-img" src="https://placehold.co/400x200/187814/ffffff?text=Game+1" alt="Game 1 Preview">
-                <div class="card-content">
-                    <h3>Game 1</h3>
-                    <p>description coming soon</p>
+        <!-- GAME OVER SCREEN -->
+        <div id="screen-gameover" class="hidden glass-panel rounded-3xl p-8 max-w-md w-full mx-4 flex flex-col items-center text-center pointer-events-auto border-rose-500">
+            <h2 class="text-4xl font-black text-rose-500 mb-2 uppercase">Crashed!</h2>
+            <div class="text-6xl font-black text-white mb-2" id="go-percent">45%</div>
+            <div class="text-sm font-bold text-slate-400 mb-6 uppercase tracking-widest">Progress</div>
+            
+            <div class="w-full bg-slate-800/50 rounded-xl p-4 mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-slate-400 font-bold">Level Best</span>
+                    <span class="text-emerald-400 font-black text-xl" id="go-best">0%</span>
                 </div>
-            </a>
+            </div>
+
+            <div class="flex flex-col gap-3 w-full">
+                <button id="btn-restart" class="w-full py-4 rounded-xl font-black text-lg bg-emerald-500 text-slate-900 hover:bg-emerald-400 transition transform hover:scale-105">Respawn (Space)</button>
+                <button id="btn-menu" class="w-full py-3 rounded-xl font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 transition">Back to Menu</button>
+            </div>
+        </div>
+
+        <!-- VICTORY SCREEN -->
+        <div id="screen-victory" class="hidden glass-panel rounded-3xl p-8 max-w-md w-full mx-4 flex flex-col items-center text-center pointer-events-auto border-cyan-400">
+            <h2 class="text-4xl font-black text-cyan-400 mb-2 uppercase">Level Complete!</h2>
+            <div class="text-6xl font-black text-white mb-6">100%</div>
+            
+            <div class="flex flex-col gap-3 w-full">
+                <button id="btn-next" class="w-full py-4 rounded-xl font-black text-lg bg-cyan-500 text-slate-900 hover:bg-cyan-400 transition transform hover:scale-105">Next Level</button>
+                <button id="btn-menu-vic" class="w-full py-3 rounded-xl font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 transition">Back to Menu</button>
+            </div>
         </div>
     </div>
 
     <script>
-        // --- CATEGORY FILTERING LOGIC ---
-        function filterWork(category) {
-            const cards = document.querySelectorAll('.card');
-            cards.forEach(card => {
-                if (category === 'all' || card.dataset.category === category) {
-                    card.style.display = 'flex';
-                    card.style.animation = 'none';
-                    card.offsetHeight; // Trigger reflow
-                    card.style.animation = 'fadeIn 0.4s ease-out forwards';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        }
-
-        // --- INTERACTIVE CANVAS PARTICLES LOGIC ---
-        const canvas = document.getElementById('canvas-bg');
-        const ctx = canvas.getContext('2d');
-
-        let width, height;
-        let particles = [];
-        
-        // Your favorite colors for the particles
-        const colors = ['#330707', '#187814', '#a15a03', '#020538'];
-
-        // Mouse object to track position
-        const mouse = {
-            x: null,
-            y: null,
-            radius: 150 // Distance particles will react/connect to the mouse
+        // ==========================================
+        // 1. CONFIGURATION & CONSTANTS
+        // ==========================================
+        const CONFIG = {
+            SPEED: 416,             // Exactly ~10.4 blocks per second (Classic GD 1x speed)
+            JUMP_VELOCITY: -880,    // Pure GD jump arc (safely clears 3 blocks high)
+            GRAVITY: 3100,          // Crisp, heavy falling
+            SHIP_FLY_ACCEL: -3800,  // Smooth upward thrust
+            PLAYER_SIZE: 30,        // Slightly smaller than block size for fair tight-gap entry
+            BLOCK_SIZE: 40          // Grid size for level layouts
         };
 
-        window.addEventListener('mousemove', (e) => {
-            mouse.x = e.x;
-            mouse.y = e.y;
-        });
+        // Handcrafted 8-Level Strings (Bottom-to-Top arrays)
+        // Symbols: ' ' (empty), '^' (spike), 'v' (ceiling spike), 'B' (block), 'P' (jump pad), 'O' (jump orb), '>' (ship mode), ']' (cube mode), 'W' (Win portal)
+        const LEVEL_DATA = [
+            {
+                id: 0, name: "1. Stereo Madness", difficulty: "1★", hue: 210, speedMult: 1.0,
+                layout: [
+                    "                                                                                                                                                 W",
+                    "                                                                                                                                                  ",
+                    "                                                            B                                                                                     ",
+                    "                                                  B         B                                               B                                     ",
+                    "               ^           ^      ^     ^         B    ^    B    ^             ^   ^              ^         B  ^          ^      O      ^         ",
+                    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+                ]
+            },
+            {
+                id: 1, name: "2. Back on Track", difficulty: "2★", hue: 280, speedMult: 1.0,
+                layout: [
+                    "                                                                                                                                                 W",
+                    "                                                                                 B                                                                ",
+                    "                                                 B     B           B             B                                                                ",
+                    "                            B                    B     B           B             B                P                                               ",
+                    "             P        ^     B  ^       ^   ^     B     B  ^  ^     B    P        B        ^   ^         ^      ^    O    ^          O             ",
+                    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+                ]
+            },
+            {
+                id: 2, name: "3. Polargeist", difficulty: "3★", hue: 60, speedMult: 1.0,
+                layout: [
+                    "                                                                                                                                                 W",
+                    "                                             B                                                                                                    ",
+                    "                                 B           B           O           O                        B                                                   ",
+                    "                     B           B           B                                                B           O                                       ",
+                    "          O    ^     B     ^     B     ^     B     ^           ^           ^       ^ B ^      B   ^ B ^       ^     P           ^   ^           ",
+                    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+                ]
+            },
+            {
+                id: 3, name: "4. Dry Out", difficulty: "4★", hue: 10, speedMult: 1.0,
+                layout: [
+                    "                                                                                                                                                 W",
+                    "                                                                    B                                           B                                 ",
+                    "                                                                B   B                                       B   B                                 ",
+                    "                                     O                      B   B   B                                   B   B   B                                 ",
+                    "             ^   ^         ^     ^          ^      ^    ^   B   B   B       ^   ^           ^   ^       B   B   B       ^   ^          ^   ^      ",
+                    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+                ]
+            },
+            {
+                id: 4, name: "5. Base After Base", difficulty: "5★", hue: 320, speedMult: 1.1,
+                layout: [
+                    "                                                     vvvvvvvvvvvvvvvvvvv                                                                         W",
+                    "                                                                                         O               O                                        ",
+                    "                                                                                                                     O                            ",
+                    "                                 >                                 ]                 B                                                            ",
+                    "             ^ ^           ^     >                                 ]     ^         ^ B ^           ^ ^             ^       ^     ^ ^     ^    ",
+                    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+                ]
+            },
+            {
+                id: 5, name: "6. Jumper", difficulty: "7★", hue: 140, speedMult: 1.1,
+                layout: [
+                    "                                                     vvvvvvv                                                                                     W",
+                    "                                O         O                                        O                                                              ",
+                    "                    O                     O                                        O                                       B                      ",
+                    "          P                   >                     ]                  P                       P                       B   B                      ",
+                    "      ^       ^           ^   >                     ]      ^ ^                 ^               ^       ^           ^   B   B   ^      ^   ^       ",
+                    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+                ]
+            },
+            {
+                id: 6, name: "7. Time Machine", difficulty: "8★", hue: 35, speedMult: 1.25,
+                layout: [
+                    "                                           vvvvv       vvvvv       vvvvv                                                                         W",
+                    "                                                                                                            B                                     ",
+                    "                            O                                                           O                   B           O                         ",
+                    "                                 >                                           ]                              B                                     ",
+                    "    ^ ^       ^ ^      ^         >   ^^^         ^^^         ^^^             ]  ^ ^           ^ ^       ^ B ^       ^       ^     P           ",
+                    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+                ]
+            },
+            {
+                id: 7, name: "8. Clubstep", difficulty: "14★ DEMON", hue: 0, speedMult: 1.35,
+                layout: [
+                    "                                         vvvv        vvvv                                 vvvvv                                                  W",
+                    "                        O                BBBB        BBBB                                                                                         ",
+                    "              O                                  OO                                                  O                                            ",
+                    "                                 >                                 ]            P            P                                                    ",
+                    "  ^ ^ ^              ^      ^    >                                 ]  ^ ^ ^          ^ ^          ^ ^ ^               ^ ^ ^          ^ ^ ^        ",
+                    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+                ]
+            }
+        ];
 
-        // Prevent mouse position from lingering when leaving the window
-        window.addEventListener('mouseout', () => {
-            mouse.x = undefined;
-            mouse.y = undefined;
-        });
+        // ==========================================
+        // 2. GAME STATE & VARIABLES
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let gameState = 'MENU'; // MENU, PLAYING, GAMEOVER, VICTORY
+        let currentLevel = null;
+        let attempts = 1;
+        let progress = 0;
+        let levelLength = 0;
 
+        let player = {
+            x: 0, y: 0, vx: 0, vy: 0, 
+            size: CONFIG.PLAYER_SIZE,
+            rotation: 0, scaleX: 1, scaleY: 1,
+            onGround: false, mode: 'CUBE' // CUBE, SHIP
+        };
+
+        let obstacles = [];
+        let particles = [];
+        let trail = [];
+        let shatterPieces = [];
+        let ringEffects = [];
+        let bgDust = [];
+
+        let cameraX = 0;
+        let groundY = 0;
+        
+        let coyoteTimer = 0; // NEW: Coyote time for fair jumps
+
+        // Juice variables
+        let hitPauseTimer = 0;
+        let screenShake = 0;
+        let beatPulse = 0;
+        let attemptAlpha = 0; // NEW: Controls the fading Attempt text
+
+        // Input
+        let spaceHeld = false;
+        let clickHeld = false;
+        let activeHold = false;
+
+        // Audio
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        // ==========================================
+        // 3. UI & INITIALIZATION
+        // ==========================================
         function resize() {
-            width = canvas.width = window.innerWidth;
-            height = canvas.height = window.innerHeight;
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            groundY = canvas.height - 100;
+            
+            // Re-center player if resizing while playing
+            if (gameState === 'PLAYING') {
+                cameraX = player.x - canvas.width * 0.25;
+            }
         }
-
         window.addEventListener('resize', resize);
         resize();
 
-        class Particle {
-            constructor() {
-                this.radius = Math.random() * 3 + 1;
-                this.x = Math.random() * width;
-                this.y = Math.random() * height;
-                this.dx = (Math.random() - 0.5) * 1.5;
-                this.dy = (Math.random() - 0.5) * 1.5;
-                this.color = colors[Math.floor(Math.random() * colors.length)];
-            }
+        function initMenu() {
+            const grid = document.getElementById('level-grid');
+            grid.innerHTML = '';
+            
+            LEVEL_DATA.forEach((lvl, i) => {
+                const best = localStorage.getItem(`gdbest_${lvl.id}`) || 0;
+                const btn = document.createElement('button');
+                btn.className = 'level-btn pointer-events-auto rounded-2xl p-4 flex flex-col items-center justify-center w-full';
+                btn.innerHTML = `
+                    <div class="text-lg font-black text-white whitespace-nowrap mb-1">${lvl.name}</div>
+                    <div class="text-xs font-bold text-emerald-400 mb-2">${lvl.difficulty}</div>
+                    <div class="text-sm font-bold text-slate-400 bg-slate-900/50 px-3 py-1 rounded-full w-full">Best: ${best}%</div>
+                `;
+                btn.onclick = () => startGame(lvl);
+                grid.appendChild(btn);
+            });
 
-            draw() {
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false);
-                ctx.fillStyle = this.color;
-                ctx.fill();
-            }
+            // Initialize Background Dust Parallax
+            bgDust = Array.from({length: 40}, () => ({
+                x: Math.random() * canvas.width, 
+                y: Math.random() * canvas.height, 
+                size: Math.random() * 2 + 1, 
+                vx: -(Math.random() * 40 + 20)
+            }));
+        }
 
-            update() {
-                // Bounce off edges
-                if (this.x + this.radius > width || this.x - this.radius < 0) this.dx = -this.dx;
-                if (this.y + this.radius > height || this.y - this.radius < 0) this.dy = -this.dy;
+        // ==========================================
+        // 4. LEVEL BUILDER
+        // ==========================================
+        function buildLevel(lvl) {
+            obstacles = [];
+            const rows = lvl.layout;
+            const bSize = CONFIG.BLOCK_SIZE;
+            const startX = canvas.width * 0.5; // Offset start
+            levelLength = 0;
 
-                this.x += this.dx;
-                this.y += this.dy;
+            for (let r = 0; r < rows.length; r++) {
+                const rowStr = rows[r];
+                const yPos = groundY - (rows.length - r) * bSize;
+                
+                for (let c = 0; c < rowStr.length; c++) {
+                    const char = rowStr[c];
+                    const xPos = startX + c * bSize;
+                    levelLength = Math.max(levelLength, xPos + bSize);
 
-                // Mouse interaction - slow push away
-                if (mouse.x != null && mouse.y != null) {
-                    let dx = mouse.x - this.x;
-                    let dy = mouse.y - this.y;
-                    let distance = Math.sqrt(dx * dx + dy * dy);
-                    
-                    if (distance < mouse.radius) {
-                        const forceDirectionX = dx / distance;
-                        const forceDirectionY = dy / distance;
-                        const force = (mouse.radius - distance) / mouse.radius;
-                        
-                        this.x -= forceDirectionX * force * 2;
-                        this.y -= forceDirectionY * force * 2;
+                    if (char === 'B') {
+                        obstacles.push({ type: 'block', x: xPos, y: yPos, w: bSize, h: bSize });
+                    } else if (char === '^') {
+                        obstacles.push({ type: 'spike', x: xPos, y: yPos + bSize * 0.2, w: bSize, h: bSize * 0.8, flip: false });
+                    } else if (char === 'v') {
+                        obstacles.push({ type: 'spike', x: xPos, y: yPos, w: bSize, h: bSize * 0.8, flip: true });
+                    } else if (char === 'P') {
+                        obstacles.push({ type: 'pad', x: xPos, y: yPos + bSize * 0.7, w: bSize, h: bSize * 0.3, used: false });
+                    } else if (char === 'O') {
+                        obstacles.push({ type: 'orb', x: xPos + bSize*0.5, y: yPos + bSize*0.5, r: 14, used: false });
+                    } else if (char === '>') {
+                        obstacles.push({ type: 'portal_ship', x: xPos, y: yPos - bSize*1.5, w: bSize, h: bSize * 3 });
+                    } else if (char === ']') {
+                        obstacles.push({ type: 'portal_cube', x: xPos, y: yPos - bSize*1.5, w: bSize, h: bSize * 3 });
+                    } else if (char === 'W') {
+                        obstacles.push({ type: 'portal_win', x: xPos, y: groundY - bSize*4, w: bSize*1.5, h: bSize * 4 });
                     }
                 }
-
-                this.draw();
             }
-        }
-
-        function initParticles() {
-            particles = [];
-            // Number of particles depends on screen width to keep performance good
-            const numParticles = Math.floor((width * height) / 15000); 
-            for (let i = 0; i < numParticles; i++) {
-                particles.push(new Particle());
-            }
-        }
-
-        function connectParticles() {
-            let maxDistance = 120; // How close particles need to be to connect to each other
             
-            for (let a = 0; a < particles.length; a++) {
-                for (let b = a; b < particles.length; b++) {
-                    let dx = particles[a].x - particles[b].x;
-                    let dy = particles[a].y - particles[b].y;
-                    let distance = Math.sqrt(dx * dx + dy * dy);
+            // Ground collision block that spans the entire level
+            obstacles.push({ type: 'ground', x: 0, y: groundY, w: levelLength + 2000, h: 500 });
+        }
 
-                    if (distance < maxDistance) {
-                        // Dynamic opacity based on distance
-                        let opacity = 1 - (distance / maxDistance);
-                        ctx.strokeStyle = `rgba(161, 90, 3, ${opacity * 0.4})`; // Uses golden orange for web lines
-                        ctx.lineWidth = 1;
-                        ctx.beginPath();
-                        ctx.moveTo(particles[a].x, particles[a].y);
-                        ctx.lineTo(particles[b].x, particles[b].y);
-                        ctx.stroke();
+        // ==========================================
+        // 5. CORE GAMEPLAY LOGIC
+        // ==========================================
+        function startGame(lvl) {
+            initAudio();
+            currentLevel = lvl;
+            attempts = 1;
+            document.getElementById('screen-menu').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            resetPlayer();
+            gameState = 'PLAYING';
+        }
+
+        function resetPlayer() {
+            buildLevel(currentLevel);
+            player.x = canvas.width * 0.25;
+            player.y = groundY - player.size;
+            player.vx = CONFIG.SPEED * (currentLevel.speedMult || 1);
+            player.vy = 0;
+            player.rotation = 0;
+            player.scaleX = 0.1; // JUICE: Satisfying pop-in animation on spawn
+            player.scaleY = 0.1; 
+            player.onGround = true;
+            player.mode = 'CUBE';
+            
+            cameraX = player.x - canvas.width * 0.25;
+            progress = 0;
+            attemptAlpha = 3.0; // Stays on screen solid for 1s, then fades
+            
+            particles = [];
+            trail = [];
+            shatterPieces = [];
+            ringEffects = [];
+            hitPauseTimer = 0;
+            screenShake = 0;
+
+            document.getElementById('hud-attempts').textContent = `Attempt ${attempts}`;
+            document.getElementById('screen-gameover').classList.add('hidden');
+            document.getElementById('screen-victory').classList.add('hidden');
+            
+            playSynth(currentLevel.hue); // Start music
+            gameState = 'PLAYING';
+        }
+
+        function die() {
+            gameState = 'GAMEOVER';
+            hitPauseTimer = 0.15; // JUICE: Freeze frame!
+            screenShake = 25;
+            playSFX(150, 40, 'sawtooth', 0.3); // Crash sound
+            
+            // Spawn shatter pieces
+            const ps = player.size / 3;
+            for(let i=0; i<3; i++){
+                for(let j=0; j<3; j++){
+                    shatterPieces.push({
+                        x: player.x + i*ps, y: player.y + j*ps, size: ps * (0.8 + Math.random()*0.4),
+                        vx: player.vx * 0.75 + (Math.random()-0.5)*400, vy: (Math.random()-0.5)*600 - 200,
+                        rot: 0, vrot: (Math.random()-0.5)*25
+                    });
+                }
+            }
+            
+            spawnBurst(player.x + player.size/2, player.y + player.size/2, '#f8fafc', 50);
+            ringEffects.push({x: player.x + player.size/2, y: player.y + player.size/2, r: 10, life: 1, color: '#f8fafc'});
+
+            // Save & Show UI
+            const percent = Math.min(99, Math.floor((player.x / levelLength) * 100));
+            const bestKey = `gdbest_${currentLevel.id}`;
+            const best = Math.max(percent, parseInt(localStorage.getItem(bestKey) || 0));
+            localStorage.setItem(bestKey, best);
+
+            document.getElementById('go-percent').textContent = `${percent}%`;
+            document.getElementById('go-best').textContent = `${best}%`;
+            
+            // FIX: Only show game over screen if we haven't already respawned
+            setTimeout(() => { 
+                if (gameState === 'GAMEOVER') {
+                    document.getElementById('screen-gameover').classList.remove('hidden'); 
+                }
+            }, 300);
+        }
+
+        function win() {
+            gameState = 'VICTORY';
+            hitPauseTimer = 0.1;
+            playSFX(400, 800, 'sine', 0.5); // Win sound
+            localStorage.setItem(`gdbest_${currentLevel.id}`, 100);
+            
+            setTimeout(() => { document.getElementById('screen-victory').classList.remove('hidden'); }, 300);
+        }
+
+        // --- Inputs ---
+        function handleActionDown(e) {
+            if (e.type === 'keydown' && e.code !== 'Space') return;
+            activeHold = true;
+
+            if (gameState === 'PLAYING') {
+                if (player.mode === 'CUBE' && player.onGround) {
+                    doJump();
+                } else if (player.mode === 'CUBE' && !player.onGround) {
+                    // Check for mid-air orb click
+                    const cx = player.x + player.size/2;
+                    const cy = player.y + player.size/2;
+                    for (let obs of obstacles) {
+                        if (obs.type === 'orb' && !obs.used) {
+                            const dist = Math.hypot(cx - obs.x, cy - obs.y);
+                            if (dist < 45) { // Hitbox radius
+                                obs.used = true;
+                                doJump();
+                                spawnBurst(obs.x, obs.y, '#34d399', 15);
+                                ringEffects.push({x: obs.x, y: obs.y, r: 20, life: 1, color: '#34d399'});
+                                break;
+                            }
+                        }
                     }
+                }
+            } else if (gameState === 'GAMEOVER') {
+                attempts++;
+                resetPlayer();
+            }
+        }
+        function handleActionUp(e) { if (e.type === 'keyup' && e.code !== 'Space') return; activeHold = false; }
+        
+        window.addEventListener('keydown', handleActionDown);
+        window.addEventListener('keyup', handleActionUp);
+        window.addEventListener('mousedown', handleActionDown);
+        window.addEventListener('mouseup', handleActionUp);
+        window.addEventListener('touchstart', (e) => { e.preventDefault(); handleActionDown(e); }, {passive: false});
+        window.addEventListener('touchend', (e) => { e.preventDefault(); handleActionUp(e); }, {passive: false});
+
+        function doJump(velocity = CONFIG.JUMP_VELOCITY) {
+            player.vy = velocity;
+            player.onGround = false;
+            player.scaleX = 0.5; player.scaleY = 1.6; // JUICE: Stretch
+            playSFX(300, 200, 'square', 0.1);
+        }
+
+        // --- Physics & Collision Engine ---
+        function AABB(x1,y1,w1,h1, x2,y2,w2,h2) {
+            return x1 < x2+w2 && x1+w1 > x2 && y1 < y2+h2 && y1+h1 > y2;
+        }
+
+        function updatePhysics(dt) {
+            if (hitPauseTimer > 0) { hitPauseTimer -= dt; return; } // Freeze frame!
+            
+            const wasOnGround = player.onGround;
+            player.onGround = false;
+
+            // Give player a 120ms "Coyote Time" window to jump after leaving a ledge
+            if (wasOnGround) coyoteTimer = 0.12; 
+            else if (coyoteTimer > 0) coyoteTimer -= dt;
+
+            // Continuous jump buffering (classic GD mechanic) & Coyote Time
+            if (player.mode === 'CUBE' && activeHold) { 
+                if (wasOnGround || coyoteTimer > 0) {
+                    doJump(); 
+                    coyoteTimer = 0;
+                }
+            }
+
+            // Sub-stepped collision for high speed & pixel-perfect accuracy
+            const steps = 4;
+            const subDt = dt / steps;
+
+            for (let s = 0; s < steps; s++) {
+                // Apply subDt gravity
+                if (player.mode === 'CUBE') {
+                    player.vy += CONFIG.GRAVITY * subDt;
+                } else if (player.mode === 'SHIP') {
+                    if (activeHold) player.vy += CONFIG.SHIP_FLY_ACCEL * subDt;
+                    else player.vy += CONFIG.GRAVITY * 0.8 * subDt;
+                    
+                    // Ceiling collision for ship
+                    if (player.y < 0) { player.y = 0; player.vy = 0; }
                 }
                 
-                // Connect particles to mouse
-                if (mouse.x != null && mouse.y != null) {
-                    let dxMouse = particles[a].x - mouse.x;
-                    let dyMouse = particles[a].y - mouse.y;
-                    let distanceMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
+                // Limit falling speed
+                if (player.vy > 1200) player.vy = 1200;
 
-                    if (distanceMouse < mouse.radius) {
-                        let opacity = 1 - (distanceMouse / mouse.radius);
-                        ctx.strokeStyle = `rgba(24, 120, 20, ${opacity * 0.8})`; // Forest green lines to mouse
-                        ctx.lineWidth = 1.5;
-                        ctx.beginPath();
-                        ctx.moveTo(particles[a].x, particles[a].y);
-                        ctx.lineTo(mouse.x, mouse.y);
-                        ctx.stroke();
+                // JUICE: Rocket Exhaust
+                if (player.mode === 'SHIP' && activeHold && s === 0) {
+                    if (Math.random() > 0.4) spawnBurst(player.x, player.y + player.size/2, '#fde047', 1);
+                }
+
+                // Interleaved X and Y movement to prevent tunneling through block corners
+                player.x += player.vx * subDt;
+                player.y += player.vy * subDt;
+                
+                cameraX = player.x - canvas.width * 0.25;
+
+                const px = player.x; const py = player.y; const ps = player.size;
+                const hitSize = player.mode === 'SHIP' ? ps * 0.6 : ps; // Ship is 40% smaller hitbox for easier tight spaces
+                const hitOffset = (ps - hitSize) / 2;
+                const hx = px + hitOffset;
+                const hy = py + hitOffset;
+
+                for (let obs of obstacles) {
+                    if (px+ps < obs.x || px > obs.x+obs.w) continue; // Broad phase skip
+
+                    if (obs.type === 'block' || obs.type === 'ground') {
+                        if (AABB(hx, hy, hitSize, hitSize, obs.x, obs.y, obs.w, obs.h)) {
+                            // Calculate previous vertical bounds to determine hit direction
+                            const prevBottom = hy - (player.vy * subDt) + hitSize;
+                            const prevTop = hy - (player.vy * subDt);
+                            
+                            // Hit top (Landing) with a larger 14px leniency so you slide up if you clip the edge
+                            if (prevBottom <= obs.y + 14.0 && player.vy >= 0) {
+                                player.y = obs.y - ps;
+                                player.vy = 0;
+                                player.onGround = true;
+                            } 
+                            // Hit bottom (Ceiling) with slight leniency
+                            else if (prevTop >= obs.y + obs.h - 6.0 && player.vy < 0) {
+                                player.y = obs.y + obs.h + hitOffset;
+                                player.vy = 0;
+                            } 
+                            // Hit side (Death)
+                            else {
+                                die(); return;
+                            }
+                        }
+                    } else if (obs.type === 'spike') {
+                        // EXTREMELY forgiving hitboxes (20% of visual size)
+                        const hitW = obs.w * 0.20; 
+                        const hitH = obs.h * 0.40; 
+                        const cx = obs.x + obs.w/2 - hitW/2;
+                        const cy = obs.flip ? obs.y : obs.y + obs.h - hitH;
+                        
+                        if (AABB(hx, hy, hitSize, hitSize, cx, cy, hitW, hitH)) {
+                            die(); return;
+                        }
+                    } else if (obs.type === 'pad' && !obs.used) {
+                        if (AABB(px, py, ps, ps, obs.x, obs.y, obs.w, obs.h)) {
+                            obs.used = true;
+                            doJump(CONFIG.JUMP_VELOCITY * 1.3); // High jump
+                            spawnBurst(obs.x+obs.w/2, obs.y, '#fde047', 15);
+                            ringEffects.push({x: obs.x+obs.w/2, y: obs.y, r: 10, life: 1, color: '#fde047'});
+                        }
+                    } else if (obs.type === 'portal_ship') {
+                        if (AABB(px, py, ps, ps, obs.x, obs.y, obs.w, obs.h) && player.mode !== 'SHIP') {
+                            player.mode = 'SHIP';
+                            spawnBurst(obs.x+obs.w/2, obs.y+obs.h/2, '#ec4899', 20);
+                            playSFX(600, 200, 'sine', 0.2);
+                        }
+                    } else if (obs.type === 'portal_cube') {
+                        if (AABB(px, py, ps, ps, obs.x, obs.y, obs.w, obs.h) && player.mode !== 'CUBE') {
+                            player.mode = 'CUBE';
+                            spawnBurst(obs.x+obs.w/2, obs.y+obs.h/2, '#38bdf8', 20);
+                            playSFX(600, 200, 'sine', 0.2);
+                        }
+                    } else if (obs.type === 'portal_win') {
+                        if (AABB(px, py, ps, ps, obs.x, obs.y, obs.w, obs.h)) {
+                            win(); return;
+                        }
                     }
                 }
             }
-        }
 
-        function animate() {
-            requestAnimationFrame(animate);
-            ctx.clearRect(0, 0, width, height);
-
-            for (let i = 0; i < particles.length; i++) {
-                particles[i].update();
+            // JUICE: Landing Squash & Snap
+            if (!wasOnGround && player.onGround && player.mode === 'CUBE') {
+                player.scaleX = 1.4; player.scaleY = 0.6; // Squish
+                player.rotation = Math.round(player.rotation / (Math.PI/2)) * (Math.PI/2); // Exact 90deg snap
+                spawnBurst(player.x + player.size/2, player.y + player.size, '#34d399', 8);
             }
-            connectParticles();
+
+            // Rotation & Scales return to normal
+            player.scaleX += (1 - player.scaleX) * 15 * dt;
+            player.scaleY += (1 - player.scaleY) * 15 * dt;
+            
+            if (player.mode === 'CUBE') {
+                if (!player.onGround) player.rotation += 6.5 * dt; // Classic GD fast spin
+            } else {
+                // Ship tilt: max up ~45deg, max down ~45deg based on velocity
+                const targetRot = Math.max(-0.8, Math.min(0.8, player.vy * 0.0015));
+                player.rotation += (targetRot - player.rotation) * 10 * dt;
+            }
+
+            // Update Progress HUD
+            progress = Math.min(100, Math.floor((player.x / levelLength) * 100));
+            document.getElementById('hud-progress').style.width = `${progress}%`;
+            document.getElementById('hud-percent').textContent = `${progress}%`;
         }
 
-        initParticles();
-        animate();
+        // ==========================================
+        // 6. RENDER LOOP & VISUALS
+        // ==========================================
+        function spawnBurst(x, y, color, count) {
+            for(let i=0; i<count; i++){
+                particles.push({
+                    x, y, color, size: Math.random()*5+2, life: 1,
+                    vx: (Math.random()-0.5)*300, vy: (Math.random()-0.5)*300 - 100
+                });
+            }
+        }
+
+        let lastTime = 0;
+        function gameLoop(timestamp) {
+            requestAnimationFrame(gameLoop);
+            const dt = Math.min((timestamp - lastTime) / 1000, 0.05); // Cap delta time
+            lastTime = timestamp;
+
+            // Background Render
+            const hue = currentLevel ? currentLevel.hue : 200;
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            bgGrad.addColorStop(0, `hsl(${hue}, 70%, 8%)`);
+            bgGrad.addColorStop(1, `hsl(${hue}, 60%, 15%)`);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Authentic Parallax Grid Background
+            ctx.strokeStyle = `hsla(${hue}, 60%, 50%, 0.12)`;
+            ctx.lineWidth = 1;
+            const gridSize = CONFIG.BLOCK_SIZE * 2.5;
+            const gridOffsetX = -(cameraX * 0.25) % gridSize; // Slower parallax layer
+            for (let x = gridOffsetX; x < canvas.width; x += gridSize) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += gridSize) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+
+            // Screen Shake
+            ctx.save();
+            if (screenShake > 0 && gameState !== 'MENU') {
+                ctx.translate((Math.random()-0.5)*screenShake, (Math.random()-0.5)*screenShake);
+                screenShake -= dt * 60;
+            }
+
+            // Draw Background Dust Parallax
+            ctx.fillStyle = 'rgba(255,255,255,0.15)';
+            bgDust.forEach(d => {
+                d.x += (d.vx - (gameState==='PLAYING' ? player.vx*0.2 : 0)) * dt;
+                if (d.x < 0) { d.x = canvas.width + Math.random()*100; d.y = Math.random()*canvas.height; }
+                ctx.beginPath(); ctx.arc(d.x, d.y, d.size, 0, Math.PI*2); ctx.fill();
+            });
+
+            // --- CAMERA VIEW ---
+            ctx.translate(-cameraX, 0);
+
+            if (gameState === 'PLAYING' || gameState === 'GAMEOVER' || gameState === 'VICTORY') {
+                // Update Physics if alive
+                if (gameState === 'PLAYING') updatePhysics(dt);
+
+                // Draw Obstacles
+                for (let obs of obstacles) {
+                    if (obs.x + obs.w < cameraX - 100 || obs.x > cameraX + canvas.width + 100) continue; // Culling
+
+                    if (obs.type === 'ground') {
+                        ctx.fillStyle = `hsl(${hue}, 40%, 15%)`;
+                        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                        ctx.fillStyle = `hsl(${hue}, 50%, 8%)`;
+                        // Ground checkerboard pattern
+                        for(let gx = obs.x - (obs.x % 40); gx < obs.x + obs.w; gx += 40) {
+                            if (Math.abs(gx) % 80 === 0) ctx.fillRect(gx, obs.y, 40, obs.h);
+                        }
+                        ctx.strokeStyle = `hsl(${hue}, 0%, 100%)`; // Crisp white top line
+                        ctx.lineWidth = 3;
+                        ctx.beginPath(); ctx.moveTo(obs.x, obs.y); ctx.lineTo(obs.x+obs.w, obs.y); ctx.stroke();
+                    } 
+                    else if (obs.type === 'block') {
+                        ctx.fillStyle = '#020617';
+                        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                        
+                        // Inner colored square
+                        ctx.fillStyle = `hsl(${hue}, 70%, 40%)`;
+                        ctx.fillRect(obs.x + 4, obs.y + 4, obs.w - 8, obs.h - 8);
+                        
+                        ctx.strokeStyle = `hsl(${hue}, 80%, 70%)`;
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+                    }
+                    else if (obs.type === 'spike') {
+                        ctx.fillStyle = '#020617';
+                        ctx.strokeStyle = '#e2e8f0'; // White/silver outline
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        if (!obs.flip) {
+                            ctx.moveTo(obs.x, obs.y+obs.h);
+                            ctx.lineTo(obs.x+obs.w/2, obs.y);
+                            ctx.lineTo(obs.x+obs.w, obs.y+obs.h);
+                        } else {
+                            ctx.moveTo(obs.x, obs.y);
+                            ctx.lineTo(obs.x+obs.w/2, obs.y+obs.h);
+                            ctx.lineTo(obs.x+obs.w, obs.y);
+                        }
+                        ctx.closePath();
+                        ctx.fill(); ctx.stroke();
+                    }
+                    else if (obs.type === 'pad') {
+                        ctx.fillStyle = '#fde047'; // Yellow
+                        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                    }
+                    else if (obs.type === 'orb') {
+                        const pulse = 1 + Math.sin(timestamp * 0.008) * 0.2; // JUICE: Dynamic pulse
+                        ctx.fillStyle = obs.used ? '#334155' : '#fde047';
+                        ctx.beginPath(); ctx.arc(obs.x, obs.y, obs.r * pulse, 0, Math.PI*2); ctx.fill();
+                        ctx.strokeStyle = '#fff'; ctx.lineWidth=2; ctx.stroke();
+                    }
+                    else if (obs.type === 'portal_ship' || obs.type === 'portal_cube' || obs.type === 'portal_win') {
+                        const color = obs.type === 'portal_ship' ? '#ec4899' : (obs.type === 'portal_cube' ? '#38bdf8' : '#34d399');
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.ellipse(obs.x+obs.w/2, obs.y+obs.h/2, obs.w/2, obs.h/2, 0, 0, Math.PI*2);
+                        ctx.stroke();
+                        // Glow inside
+                        ctx.fillStyle = color + '40';
+                        ctx.fill();
+                    }
+                }
+
+                // Draw Ghost Trail
+                if (gameState === 'PLAYING') {
+                    trail.push({ x: player.x, y: player.y, rot: player.rotation, sx: player.scaleX, sy: player.scaleY, life: 1 });
+                    for (let i = trail.length - 1; i >= 0; i--) {
+                        const t = trail[i];
+                        t.life -= dt * 4;
+                        if (t.life <= 0) { trail.splice(i, 1); continue; }
+                        
+                        ctx.save();
+                        ctx.translate(t.x + player.size/2, t.y + player.size/2);
+                        ctx.rotate(t.rot); ctx.scale(t.sx, t.sy);
+                        ctx.fillStyle = `rgba(52, 211, 153, ${t.life * 0.35})`; // Emerald trail
+                        ctx.fillRect(-player.size/2, -player.size/2, player.size, player.size);
+                        ctx.restore();
+                    }
+                }
+
+                // Draw Player
+                if (gameState === 'PLAYING' || gameState === 'VICTORY') {
+                    ctx.save();
+                    ctx.translate(player.x + player.size/2, player.y + player.size/2);
+                    ctx.rotate(player.rotation);
+                    ctx.scale(player.scaleX, player.scaleY);
+
+                    if (player.mode === 'CUBE') {
+                        // Authentic GD Cube Icon
+                        const ps = player.size;
+                        ctx.fillStyle = '#10b981'; // Primary Emerald
+                        ctx.fillRect(-ps/2, -ps/2, ps, ps);
+                        ctx.fillStyle = '#064e3b'; // Secondary Dark Green
+                        ctx.fillRect(-ps/2 + 4, -ps/2 + 4, ps - 8, ps - 8);
+                        
+                        ctx.strokeStyle = '#020617'; // Black Outline
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(-ps/2, -ps/2, ps, ps);
+                        
+                        // Eyes and Mouth
+                        ctx.fillStyle = '#10b981';
+                        ctx.fillRect(-ps/4, -ps/4, 6, 6); // Left eye
+                        ctx.fillRect(ps/8, -ps/4, 6, 6); // Right eye
+                        ctx.fillRect(-ps/4, ps/8, ps/2, 4); // Mouth
+                    } else if (player.mode === 'SHIP') {
+                        // Authentic GD Rocket Ship Shape
+                        const ps = player.size;
+                        ctx.fillStyle = '#10b981'; // Primary
+                        ctx.beginPath();
+                        ctx.arc(0, 0, ps/2, Math.PI/2, -Math.PI/2);
+                        ctx.lineTo(ps/2, -ps/2);
+                        ctx.lineTo(ps, 0);
+                        ctx.lineTo(ps/2, ps/2);
+                        ctx.closePath();
+                        ctx.fill();
+                        
+                        ctx.fillStyle = '#064e3b'; // Secondary window
+                        ctx.beginPath(); ctx.arc(ps/8, 0, ps/4, 0, Math.PI*2); ctx.fill();
+
+                        ctx.strokeStyle = '#020617';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+
+                        // Flame
+                        if (activeHold) {
+                            ctx.fillStyle = '#fde047';
+                            ctx.beginPath(); 
+                            ctx.moveTo(-ps/2, -ps/6);
+                            ctx.lineTo(-ps/2 - 20 - Math.random()*15, 0);
+                            ctx.lineTo(-ps/2, ps/6); 
+                            ctx.fill();
+                        }
+                    }
+                    ctx.restore();
+                } else if (gameState === 'GAMEOVER') {
+                    // Draw Shatter Pieces
+                    shatterPieces.forEach(sp => {
+                        sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+                        sp.vy += CONFIG.GRAVITY * 0.8 * dt; sp.rot += sp.vrot * dt;
+                        
+                        ctx.save();
+                        ctx.translate(sp.x, sp.y); ctx.rotate(sp.rot);
+                        ctx.fillStyle = '#34d399'; ctx.fillRect(-sp.size/2, -sp.size/2, sp.size, sp.size);
+                        ctx.strokeStyle = '#fff'; ctx.strokeRect(-sp.size/2, -sp.size/2, sp.size, sp.size);
+                        ctx.restore();
+                    });
+                }
+
+                // Draw Particles & Rings
+                particles.forEach((p, i) => {
+                    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 800 * dt; p.life -= dt * 1.5;
+                    if (p.life <= 0) { particles.splice(i, 1); return; }
+                    ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x, p.y, p.size, p.size);
+                });
+                ctx.globalAlpha = 1;
+
+                ringEffects.forEach((r, i) => {
+                    r.r += 200 * dt; r.life -= dt * 2;
+                    if (r.life <= 0) { ringEffects.splice(i, 1); return; }
+                    ctx.strokeStyle = r.color; ctx.globalAlpha = r.life; ctx.lineWidth = 4 * r.life;
+                    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI*2); ctx.stroke();
+                });
+                ctx.globalAlpha = 1;
+            }
+
+            ctx.restore(); // Restore Camera Transform
+
+            // Draw UI Overlays (Attempt Text)
+            if (gameState === 'PLAYING' && attemptAlpha > 0) {
+                attemptAlpha -= dt;
+                const alpha = Math.min(1, attemptAlpha);
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.font = '900 48px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText(`ATTEMPT ${attempts}`, canvas.width/2, canvas.height/2);
+            }
+        }
+
+        // ==========================================
+        // 7. WEB AUDIO API SYNTHESIZER
+        // ==========================================
+        function initAudio() {
+            if (audioCtx) return;
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+            
+            // Start background pulsing loop
+            setInterval(() => {
+                if (gameState === 'PLAYING' && soundEnabled && audioCtx && audioCtx.state === 'running') {
+                    beatPulse = 1;
+                    playSFX(80, 40, 'sine', 0.1); // Kick drum thud on beat
+                }
+            }, 400); // ~150 BPM
+        }
+
+        function playSFX(startFreq, endFreq, type, vol) {
+            if (!soundEnabled || !audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = type;
+            osc.frequency.setValueAtTime(startFreq, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + 0.2);
+            
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+
+        function playSynth(hueBase) {
+            // Placeholder for continuous music - currently driven by the interval pulse in initAudio
+        }
+
+        // UI Listeners
+        document.getElementById('btn-mute').onclick = (e) => {
+            soundEnabled = !soundEnabled;
+            e.target.textContent = soundEnabled ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+        };
+        
+        document.getElementById('btn-pause').onclick = () => {
+            if (gameState === 'PLAYING') {
+                gameState = 'MENU';
+                document.getElementById('hud').classList.add('hidden');
+                document.getElementById('screen-menu').classList.remove('hidden');
+            }
+        };
+
+        const backToMenu = () => {
+            gameState = 'MENU';
+            document.getElementById('screen-gameover').classList.add('hidden');
+            document.getElementById('screen-victory').classList.add('hidden');
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('screen-menu').classList.remove('hidden');
+            initMenu(); // Refresh best scores
+        };
+        document.getElementById('btn-menu').onclick = backToMenu;
+        document.getElementById('btn-menu-vic').onclick = backToMenu;
+        
+        document.getElementById('btn-restart').onclick = () => {
+            attempts++; resetPlayer();
+        };
+        document.getElementById('btn-next').onclick = () => {
+            const nextLvl = LEVEL_DATA.find(l => l.id === currentLevel.id + 1) || LEVEL_DATA[0];
+            startGame(nextLvl);
+        };
+
+        // Boot
+        initMenu();
+        requestAnimationFrame(gameLoop);
+
     </script>
 </body>
 </html>
