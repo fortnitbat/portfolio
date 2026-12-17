@@ -1,0 +1,2456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notes</title>
+    <style>
+        /* ============================================================
+           BASE & CHALKBOARD LAYOUT (No External Libraries)
+           ============================================================ */
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #1f1f1f 0%, #0e0e0e 100%);
+            color: #f2f2f2;
+            font-family: 'Bradley Hand', 'Chalkboard SE', 'Segoe Print', 'Comic Sans MS', cursive;
+            overflow-x: hidden;
+        }
+
+        body {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        /* Prevent accidental text selection or page scroll while erasing rapidly */
+        body.is-erasing {
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            cursor: grabbing;
+        }
+
+        /* Main Wooden-Framed Used Chalkboard */
+        #board-frame {
+            position: relative;
+            width: 100%;
+            max-width: 1020px;
+            min-height: calc(100vh - 32px);
+            padding: 20px 22px 118px;
+            border: 14px solid #4a3b32;
+            border-radius: 12px;
+            /* Uses your chalkboard image when present, with rich smudged CSS slate fallback */
+            background-color: #242528;
+            background-image:
+                url('il_570xN.595315532_j899.webp'),
+                radial-gradient(ellipse at 22% 35%, rgba(255, 255, 255, 0.08) 0%, transparent 55%),
+                radial-gradient(ellipse at 72% 28%, rgba(255, 255, 255, 0.06) 0%, transparent 48%),
+                radial-gradient(ellipse at 48% 72%, rgba(220, 220, 225, 0.09) 0%, transparent 60%),
+                repeating-linear-gradient(
+                    -12deg,
+                    rgba(255, 255, 255, 0.015) 0px,
+                    rgba(255, 255, 255, 0.015) 2px,
+                    transparent 2px,
+                    transparent 9px
+                ),
+                radial-gradient(circle at center, #2f3134 0%, #1d1e20 75%, #151618 100%);
+            background-size: cover, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+            background-position: center;
+            box-shadow:
+                inset 0 0 55px rgba(0, 0, 0, 0.78),
+                inset 0 0 12px rgba(255, 255, 255, 0.06),
+                0 18px 46px rgba(0, 0, 0, 0.85),
+                0 0 0 2px #2c211b;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Chalk Dust & Eraser Streak Overlay (Pure CSS) */
+        #chalk-smudge-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.65;
+            background-image:
+                radial-gradient(ellipse 38% 22% at 28% 42%, rgba(255, 255, 255, 0.075) 0%, transparent 72%),
+                radial-gradient(ellipse 32% 18% at 68% 58%, rgba(255, 255, 255, 0.07) 0%, transparent 70%),
+                radial-gradient(ellipse 46% 24% at 50% 20%, rgba(255, 255, 255, 0.045) 0%, transparent 75%),
+                radial-gradient(ellipse 58% 16% at 50% 88%, rgba(235, 235, 240, 0.08) 0%, transparent 72%),
+                linear-gradient(118deg, transparent 22%, rgba(255, 255, 255, 0.042) 29%, transparent 36%),
+                linear-gradient(64deg, transparent 54%, rgba(255, 255, 255, 0.038) 60%, transparent 66%),
+                linear-gradient(-8deg, transparent 42%, rgba(255, 255, 255, 0.032) 49%, transparent 57%),
+                repeating-radial-gradient(circle at 30% 60%, rgba(255, 255, 255, 0.008) 0px, rgba(255, 255, 255, 0.008) 2px, transparent 2px, transparent 14px);
+        }
+
+        /* Freehand Drawing Canvas */
+        #chalk-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        /* Absolute Notes Layer (clicks on empty space pass through to the drawing canvas) */
+        #notes-container {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        /* Top Board Header, Auth Bar & Controls stay above notes stacking context */
+        #board-header {
+            position: relative;
+            z-index: 20;
+            pointer-events: auto;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            text-align: center;
+            font-size: 2.6rem;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.94);
+            text-shadow:
+                1px 1px 2px rgba(255, 255, 255, 0.25),
+                0 0 12px rgba(255, 255, 255, 0.14);
+            border-bottom: 2px dashed rgba(255, 255, 255, 0.25);
+            padding-bottom: 8px;
+        }
+
+        /* Account Status & Buttons */
+        #auth-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px 12px;
+            margin-bottom: 10px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.26);
+            border: 1px dashed rgba(255, 255, 255, 0.22);
+        }
+
+        #auth-status {
+            font-size: 1rem;
+            color: rgba(235, 235, 235, 0.85);
+        }
+
+        .auth-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* Controls Bar */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 6px;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            padding: 10px 14px;
+            font-family: inherit;
+            font-size: 1.15rem;
+            color: #f5f5f5;
+            background: rgba(0, 0, 0, 0.32);
+            border: 2px solid rgba(255, 255, 255, 0.45);
+            border-radius: 8px;
+            outline: none;
+            user-select: text;
+            -webkit-user-select: text;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus {
+            border-color: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.22);
+        }
+
+        #note-input {
+            flex: 1 1 220px;
+            max-width: 340px;
+            width: auto;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.42);
+        }
+
+        /* Chalkboard Buttons */
+        button {
+            font-family: inherit;
+            font-size: 1.08rem;
+            padding: 9px 16px;
+            min-height: 42px;
+            color: #f5f5f5;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.65);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+            text-shadow: 0 0 4px rgba(255, 255, 255, 0.2);
+            touch-action: manipulation;
+        }
+
+        button:hover {
+            background-color: rgba(255, 255, 255, 0.16);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.18);
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        .btn-small {
+            padding: 6px 13px;
+            min-height: 36px;
+            font-size: 0.96rem;
+        }
+
+        .btn-logout {
+            border-color: #f9a8d4;
+            color: #ffe4f1;
+        }
+
+        .btn-logout:hover {
+            background-color: rgba(255, 182, 193, 0.14);
+        }
+
+        .btn-sticky {
+            border-color: #fce883;
+            color: #fff4b8;
+        }
+
+        .btn-sticky:hover {
+            background-color: rgba(252, 232, 131, 0.16);
+        }
+
+        .btn-danger {
+            border-color: #f87171;
+            color: #ffd6d6;
+        }
+
+        .btn-danger:hover {
+            background-color: rgba(248, 113, 113, 0.16);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #sync-status {
+            text-align: center;
+            font-size: 0.95rem;
+            color: rgba(220, 220, 220, 0.72);
+            min-height: 22px;
+            margin-top: 2px;
+        }
+
+        /* ============================================================
+           DRAGGABLE & ERASABLE CHALK TEXT NOTES
+           ============================================================ */
+        .note {
+            position: absolute;
+            pointer-events: auto;
+            cursor: grab;
+            touch-action: none;
+            font-size: 1.8rem;
+            line-height: 1.35;
+            padding: 6px 10px;
+            border: 1.5px dashed transparent;
+            border-radius: 6px;
+            word-wrap: break-word;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+            color: rgba(255, 255, 255, 0.92);
+            text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.3), 0 0 8px rgba(255, 255, 255, 0.1);
+            user-select: none;
+            -webkit-user-select: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .note:hover {
+            border-color: rgba(255, 255, 255, 0.28);
+        }
+
+        .note.dragging-item {
+            cursor: grabbing;
+            border-color: rgba(255, 255, 255, 0.55);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .note .bullet {
+            opacity: 0.85;
+        }
+
+        .note-canvas {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        /* ============================================================
+           DRAGGABLE & EDITABLE STICKY NOTES
+           ============================================================ */
+        .sticky-note {
+            --tilt: -1.5deg;
+            position: absolute;
+            width: 205px;
+            min-height: 155px;
+            background-color: #fef08a;
+            color: #23201b;
+            border-radius: 3px 3px 10px 3px;
+            box-shadow: 3px 6px 16px rgba(0, 0, 0, 0.5), inset 0 -10px 18px rgba(0, 0, 0, 0.05);
+            pointer-events: auto;
+            display: flex;
+            flex-direction: column;
+            transform: rotate(var(--tilt));
+            transition: box-shadow 0.15s ease, transform 0.15s ease;
+        }
+
+        .sticky-note.dragging-item {
+            transform: rotate(0deg) scale(1.03);
+            box-shadow: 8px 16px 26px rgba(0, 0, 0, 0.62);
+        }
+
+        /* Translucent masking tape strip at the top of each sticky note */
+        .sticky-tape {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-1deg);
+            width: 58px;
+            height: 18px;
+            background: rgba(255, 250, 232, 0.58);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            pointer-events: none;
+        }
+
+        .sticky-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 8px 4px;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            border-bottom: 1px dashed rgba(35, 32, 27, 0.16);
+        }
+
+        .sticky-note.dragging-item .sticky-header {
+            cursor: grabbing;
+        }
+
+        .sticky-colors {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .sticky-dot {
+            width: 15px;
+            height: 15px;
+            min-height: 15px;
+            padding: 0;
+            border-radius: 50%;
+            border: 1.5px solid rgba(35, 32, 27, 0.35);
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+
+        .sticky-dot:hover {
+            transform: scale(1.18);
+        }
+
+        .sticky-dot.active {
+            border-color: #23201b;
+            transform: scale(1.18);
+        }
+
+        .sticky-delete {
+            width: 24px;
+            height: 24px;
+            min-height: 24px;
+            padding: 0;
+            border: none;
+            border-radius: 4px;
+            background: transparent;
+            color: rgba(35, 32, 27, 0.65);
+            font-size: 1.25rem;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-shadow: none;
+        }
+
+        .sticky-delete:hover {
+            background: rgba(35, 32, 27, 0.12);
+            color: #991b1b;
+            box-shadow: none;
+        }
+
+        .sticky-textarea {
+            flex: 1;
+            width: 100%;
+            min-height: 112px;
+            padding: 8px 12px 12px;
+            border: none;
+            background: transparent;
+            color: #23201b;
+            font-family: inherit;
+            font-size: 1.2rem;
+            line-height: 1.3;
+            resize: none;
+            outline: none;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .sticky-textarea::placeholder {
+            color: rgba(35, 32, 27, 0.45);
+        }
+
+        /* ============================================================
+           BOTTOM CHALK TRAY (Chalk Box, Size Picker, Draggable Eraser)
+           ============================================================ */
+        #chalk-tray {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 20;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 12px 18px;
+            padding: 12px 16px;
+            background: linear-gradient(180deg, #5a463a 0%, #3d2e26 100%);
+            border-top: 4px solid #6e5749;
+            box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.45);
+        }
+
+        .tray-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .tray-label {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.78);
+            margin-right: 2px;
+        }
+
+        .tray-divider {
+            width: 2px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 2px;
+        }
+
+        /* Individual Chalk Sticks in the Box */
+        .chalk-stick {
+            width: 40px;
+            height: 15px;
+            min-height: 15px;
+            padding: 0;
+            border-radius: 6px;
+            border: 2px solid rgba(0, 0, 0, 0.25);
+            box-shadow: inset 0 -3px 4px rgba(0, 0, 0, 0.22), 0 2px 4px rgba(0, 0, 0, 0.4);
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+
+        .chalk-stick:hover {
+            transform: translateY(-2px);
+        }
+
+        .chalk-stick.active {
+            transform: translateY(-4px) scale(1.08);
+            border-color: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.65), 0 4px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Size Selector Buttons */
+        .size-btn {
+            min-width: 34px;
+            min-height: 32px;
+            padding: 2px 8px;
+            font-size: 0.95rem;
+            border-radius: 6px;
+            border: 1.5px solid rgba(255, 255, 255, 0.4);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .size-btn.active {
+            background: rgba(255, 255, 255, 0.24);
+            border-color: #ffffff;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+        }
+
+        /* Slot holds layout steady while the eraser is dragged around */
+        #eraser-slot {
+            width: 82px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.32);
+            border: 1px dashed rgba(255, 255, 255, 0.22);
+        }
+
+        /* Physical Draggable Felt Eraser */
+        #eraser-block {
+            width: 78px;
+            height: 32px;
+            border-radius: 5px;
+            cursor: grab;
+            touch-action: none;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #eraser-block.dragging {
+            position: fixed;
+            z-index: 1600;
+            cursor: grabbing;
+            box-shadow: 0 10px 22px rgba(0, 0, 0, 0.65);
+            margin: 0;
+        }
+
+        .eraser-wood {
+            height: 15px;
+            background: linear-gradient(180deg, #b5895a 0%, #7d5936 100%);
+            border-bottom: 1px solid #4a331d;
+        }
+
+        .eraser-felt {
+            flex: 1;
+            background: linear-gradient(180deg, #525257 0%, #2a2a2e 100%);
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.14);
+        }
+
+        /* Floating Chalk Stick Animation Element (follows typed letters & drawing) */
+        #active-chalk {
+            display: none;
+            position: fixed;
+            width: 44px;
+            height: 10px;
+            border-radius: 2px 6px 6px 2px;
+            background: #f5f5f5;
+            border: 1px solid rgba(0, 0, 0, 0.22);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+            z-index: 1500;
+            transform-origin: left center;
+        }
+
+        /* ============================================================
+           SIGN UP / LOG IN & CLEAR ALL CHALKBOARD MODALS
+           ============================================================ */
+        #auth-modal-backdrop,
+        #clear-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 2000;
+        }
+
+        #auth-modal,
+        #clear-modal {
+            width: 100%;
+            max-width: 400px;
+            background: #232323;
+            border: 8px solid #4a3b32;
+            border-radius: 10px;
+            padding: 24px 22px;
+            box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.75), 0 18px 40px rgba(0, 0, 0, 0.8);
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        #auth-modal h2,
+        #clear-modal h2 {
+            margin: 0 0 6px;
+            font-size: 2rem;
+            text-align: center;
+            border-bottom: 2px dashed rgba(255, 255, 255, 0.28);
+            padding-bottom: 8px;
+        }
+
+        #auth-modal-subtitle,
+        #clear-modal p {
+            margin: 12px 0 16px;
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.78);
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .modal-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 14px;
+        }
+
+        .modal-field label {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.88);
+        }
+
+        .pin-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .pin-row input {
+            flex: 1;
+            min-width: 0;
+            letter-spacing: 6px;
+        }
+
+        #auth-error {
+            min-height: 22px;
+            margin: 4px 0 12px;
+            font-size: 0.95rem;
+            color: #fca5a5;
+            text-align: center;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .modal-actions button {
+            flex: 1;
+        }
+
+        .modal-switch {
+            margin-top: 14px;
+            text-align: center;
+            font-size: 0.96rem;
+            color: rgba(255, 255, 255, 0.78);
+        }
+
+        .link-btn {
+            background: transparent;
+            border: none;
+            padding: 2px 6px;
+            min-height: auto;
+            font-size: 0.98rem;
+            color: #fce883;
+            text-decoration: underline;
+            box-shadow: none;
+        }
+
+        .link-btn:hover {
+            background: transparent;
+            box-shadow: none;
+            color: #fff6c2;
+        }
+
+        /* ============================================================
+           MOBILE & TABLET RESPONSIVENESS
+           ============================================================ */
+        @media (max-width: 600px) {
+            body {
+                padding: 8px;
+            }
+
+            h1 {
+                font-size: 2.05rem;
+            }
+
+            .note {
+                font-size: 1.45rem;
+            }
+
+            #board-frame {
+                padding: 14px 12px 156px;
+                border-width: 8px;
+                min-height: calc(100vh - 16px);
+            }
+
+            #auth-bar {
+                justify-content: center;
+                text-align: center;
+            }
+
+            #note-input {
+                flex: 1 1 100%;
+                max-width: 100%;
+                width: 100%;
+                font-size: 1.15rem;
+            }
+
+            .sticky-note {
+                width: 175px;
+                min-height: 140px;
+            }
+
+            .tray-divider {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Wooden-Framed Chalkboard Container -->
+    <main id="board-frame">
+        <!-- Pure CSS Dust & Smudge Texture Layer -->
+        <div id="chalk-smudge-overlay" aria-hidden="true"></div>
+
+        <!-- Freehand Chalk Drawing Canvas -->
+        <canvas id="chalk-canvas" aria-label="Chalkboard drawing surface"></canvas>
+
+        <!-- Notes Container (holds draggable chalk text notes & sticky notes) -->
+        <div id="notes-container"></div>
+
+        <!-- Header, Auth Bar & Note Controls -->
+        <header id="board-header">
+            <h1>Welcome to Notes</h1>
+
+            <!-- Sign Up / Log In / Log Out Bar -->
+            <div id="auth-bar">
+                <span id="auth-status">Not logged in — notes are temporary.</span>
+                <div class="auth-buttons">
+                    <button type="button" id="open-signup-btn" class="btn-small">Sign Up</button>
+                    <button type="button" id="open-login-btn" class="btn-small">Log In</button>
+                    <button type="button" id="logout-btn" class="btn-small btn-logout hidden">Log Out</button>
+                </div>
+            </div>
+
+            <!-- Add Note Controls -->
+            <div class="controls">
+                <input type="text" id="note-input" placeholder="Write a note here..." autocomplete="off">
+                <button type="button" id="add-btn">Add</button>
+                <button type="button" id="add-sticky-btn" class="btn-sticky">Add Sticky</button>
+                <button type="button" id="clear-all-btn" class="btn-danger">Clear All</button>
+            </div>
+
+            <!-- Live Status Message -->
+            <div id="sync-status" aria-live="polite">Pick a chalk color or draw directly on the chalkboard.</div>
+        </header>
+
+        <!-- Bottom Chalk Box & Draggable Eraser Tray -->
+        <div id="chalk-tray">
+            <!-- Colored Chalk Sticks -->
+            <div class="tray-group" role="group" aria-label="Chalk colors">
+                <span class="tray-label">Chalk:</span>
+                <button type="button" class="chalk-stick active" data-color="#f5f5f5" style="background: #f5f5f5;" title="White Chalk" aria-label="White chalk"></button>
+                <button type="button" class="chalk-stick" data-color="#b8b8b8" style="background: #b8b8b8;" title="Gray Chalk" aria-label="Gray chalk"></button>
+                <button type="button" class="chalk-stick" data-color="#f7e98e" style="background: #f7e98e;" title="Yellow Chalk" aria-label="Yellow chalk"></button>
+                <button type="button" class="chalk-stick" data-color="#9ad4f5" style="background: #9ad4f5;" title="Blue Chalk" aria-label="Blue chalk"></button>
+                <button type="button" class="chalk-stick" data-color="#f5a8c4" style="background: #f5a8c4;" title="Pink Chalk" aria-label="Pink chalk"></button>
+                <button type="button" class="chalk-stick" data-color="#a8e6b8" style="background: #a8e6b8;" title="Green Chalk" aria-label="Green chalk"></button>
+            </div>
+
+            <div class="tray-divider" aria-hidden="true"></div>
+
+            <!-- Chalk Size Selector -->
+            <div class="tray-group" role="group" aria-label="Chalk size">
+                <span class="tray-label">Size:</span>
+                <button type="button" class="size-btn" data-size="sm" aria-label="Small chalk">S</button>
+                <button type="button" class="size-btn active" data-size="md" aria-label="Medium chalk">M</button>
+                <button type="button" class="size-btn" data-size="lg" aria-label="Large chalk">L</button>
+            </div>
+
+            <div class="tray-divider" aria-hidden="true"></div>
+
+            <!-- Draggable Eraser Block -->
+            <div class="tray-group" aria-label="Chalkboard eraser">
+                <span class="tray-label">Eraser:</span>
+                <div id="eraser-slot">
+                    <div id="eraser-block" role="button" tabindex="0" title="Drag across the board to erase drawings and letters" aria-label="Draggable chalkboard eraser">
+                        <div class="eraser-wood"></div>
+                        <div class="eraser-felt"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Floating Animated Chalk Stick -->
+    <div id="active-chalk" aria-hidden="true"></div>
+
+    <!-- Sign Up / Log In Chalkboard Modal -->
+    <div id="auth-modal-backdrop" class="hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <div id="auth-modal">
+            <h2 id="auth-modal-title">Sign Up</h2>
+            <p id="auth-modal-subtitle">Use a username and a made-up 4-digit PIN (do not use a real password).</p>
+
+            <form id="auth-form" novalidate>
+                <div class="modal-field">
+                    <label for="auth-username">Username</label>
+                    <input type="text" id="auth-username" maxlength="24" placeholder="e.g. Alex" autocomplete="off">
+                </div>
+
+                <div class="modal-field">
+                    <label for="auth-pin">4-Digit PIN</label>
+                    <div class="pin-row">
+                        <input type="password" id="auth-pin" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="1234" autocomplete="off">
+                        <button type="button" id="toggle-pin-btn" class="btn-small">Show</button>
+                    </div>
+                </div>
+
+                <div id="auth-error" aria-live="assertive"></div>
+
+                <div class="modal-actions">
+                    <button type="button" id="auth-cancel-btn" class="btn-small">Cancel</button>
+                    <button type="submit" id="auth-submit-btn" class="btn-small">Create Account</button>
+                </div>
+            </form>
+
+            <div class="modal-switch">
+                <span id="auth-switch-text">Already have an account?</span>
+                <button type="button" id="auth-switch-btn" class="link-btn">Log In</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clear All Confirmation Modal (no browser confirm/alert) -->
+    <div id="clear-modal-backdrop" class="hidden" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+        <div id="clear-modal">
+            <h2 id="clear-modal-title">Clear the Board?</h2>
+            <p>This will remove all chalk drawings, chalk notes, and sticky notes from your board.</p>
+            <div class="modal-actions">
+                <button type="button" id="clear-cancel-btn" class="btn-small">Cancel</button>
+                <button type="button" id="clear-confirm-btn" class="btn-small btn-danger">Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // OPTIONAL GOOGLE FORM & PUBLISHED GOOGLE SHEET CSV CONFIG
+        // Leave blank to use per-user localStorage only.
+        // Question order in Google Form: 1) Note  2) Chalk Color  3) Chalk Size
+        // ============================================================
+        const GOOGLE_FORM_ACTION_URL = '';
+        const GOOGLE_SHEET_CSV_URL = '';
+        const FORM_FIELDS = {
+            note: 'entry.111111',
+            color: 'entry.222222',
+            size: 'entry.333333'
+        };
+
+        // localStorage keys (separate key per username: notes_user_<username>)
+        const USER_KEY_PREFIX = 'notes_user_';
+        const CURRENT_USER_KEY = 'notes_current_user';
+
+        // ============================================================
+        // DOM REFERENCES
+        // ============================================================
+        const boardFrame = document.getElementById('board-frame');
+        const boardHeader = document.getElementById('board-header');
+        const chalkCanvas = document.getElementById('chalk-canvas');
+        const ctx = chalkCanvas.getContext('2d');
+        const noteInput = document.getElementById('note-input');
+        const addBtn = document.getElementById('add-btn');
+        const addStickyBtn = document.getElementById('add-sticky-btn');
+        const clearAllBtn = document.getElementById('clear-all-btn');
+        const notesContainer = document.getElementById('notes-container');
+        const syncStatus = document.getElementById('sync-status');
+        const tray = document.getElementById('chalk-tray');
+        const activeChalk = document.getElementById('active-chalk');
+        const eraserSlot = document.getElementById('eraser-slot');
+        const eraserBlock = document.getElementById('eraser-block');
+
+        // Auth Bar Elements
+        const authStatus = document.getElementById('auth-status');
+        const openSignupBtn = document.getElementById('open-signup-btn');
+        const openLoginBtn = document.getElementById('open-login-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+
+        // Auth Modal Elements
+        const authModalBackdrop = document.getElementById('auth-modal-backdrop');
+        const authForm = document.getElementById('auth-form');
+        const authModalTitle = document.getElementById('auth-modal-title');
+        const authModalSubtitle = document.getElementById('auth-modal-subtitle');
+        const authUsernameInput = document.getElementById('auth-username');
+        const authPinInput = document.getElementById('auth-pin');
+        const togglePinBtn = document.getElementById('toggle-pin-btn');
+        const authError = document.getElementById('auth-error');
+        const authCancelBtn = document.getElementById('auth-cancel-btn');
+        const authSubmitBtn = document.getElementById('auth-submit-btn');
+        const authSwitchText = document.getElementById('auth-switch-text');
+        const authSwitchBtn = document.getElementById('auth-switch-btn');
+
+        // Clear All Modal Elements
+        const clearModalBackdrop = document.getElementById('clear-modal-backdrop');
+        const clearCancelBtn = document.getElementById('clear-cancel-btn');
+        const clearConfirmBtn = document.getElementById('clear-confirm-btn');
+
+        // Sticky Note Pastel Palette
+        const STICKY_COLORS = [
+            { hex: '#fef08a', label: 'Yellow' },
+            { hex: '#fecdd3', label: 'Pink' },
+            { hex: '#bae6fd', label: 'Blue' },
+            { hex: '#bbf7d0', label: 'Mint' }
+        ];
+
+        // ============================================================
+        // APPLICATION STATE
+        // ============================================================
+        let currentColor = '#f5f5f5';
+        let currentSize = 'md';
+        let nextStickyColorIndex = 0;
+        let currentUserKey = null;      // Normalized lowercase username when logged in
+        let currentDisplayName = '';    // Original capitalization for display
+        let authMode = 'signup';        // 'signup' or 'login'
+        let boardGeneration = 0;        // Cancels in-flight typing animations on reset
+        let bakedNotes = [];            // { id, noteEl, canvas, ctx, width, height, dpr, originalOpaque, touchedByEraser }
+        let topZIndex = 10;             // Stacking order inside #notes-container
+        let autoPlaceOffset = 0;        // Cycles initial placement so new items stay visible
+        let currentDpr = window.devicePixelRatio || 1;
+
+        // Drawing State
+        let isDrawing = false;
+        let activeDrawPointerId = null;
+        let lastDrawX = 0;
+        let lastDrawY = 0;
+
+        // Eraser Drag State
+        let isErasing = false;
+        let activeEraserPointerId = null;
+        let eraserGrabOffsetX = 0;
+        let eraserGrabOffsetY = 0;
+        let lastEraserCenterX = 0;
+        let lastEraserCenterY = 0;
+        let boardChangedByEraser = false;
+
+        // ============================================================
+        // SAFE LOCALSTORAGE HELPERS (Separate Key Per User)
+        // ============================================================
+        function isStorageAvailable() {
+            try {
+                const testKey = '__notes_storage_test__';
+                localStorage.setItem(testKey, '1');
+                localStorage.removeItem(testKey);
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function getUserStorageKey(normalizedUsername) {
+            return USER_KEY_PREFIX + normalizedUsername;
+        }
+
+        function readUserRecord(normalizedUsername) {
+            if (!normalizedUsername) return null;
+            try {
+                const raw = localStorage.getItem(getUserStorageKey(normalizedUsername));
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                return parsed && typeof parsed === 'object' ? parsed : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function writeUserRecord(normalizedUsername, record) {
+            if (!normalizedUsername) return false;
+            try {
+                localStorage.setItem(getUserStorageKey(normalizedUsername), JSON.stringify(record));
+                return true;
+            } catch (err) {
+                syncStatus.textContent = 'Could not save to browser storage.';
+                return false;
+            }
+        }
+
+        function setSessionUser(normalizedUsername) {
+            try {
+                if (normalizedUsername) {
+                    localStorage.setItem(CURRENT_USER_KEY, normalizedUsername);
+                } else {
+                    localStorage.removeItem(CURRENT_USER_KEY);
+                }
+            } catch (err) {
+                // Ignore storage restrictions
+            }
+        }
+
+        function getSessionUser() {
+            try {
+                return localStorage.getItem(CURRENT_USER_KEY);
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function addNoteToUserStorage(entry) {
+            if (!currentUserKey) return false;
+            const record = readUserRecord(currentUserKey);
+            if (!record) return false;
+            if (!Array.isArray(record.notes)) {
+                record.notes = [];
+            }
+            record.notes.push(entry);
+            return writeUserRecord(currentUserKey, record);
+        }
+
+        function removeNoteFromUserStorage(noteId) {
+            if (!currentUserKey || !noteId) return;
+            const record = readUserRecord(currentUserKey);
+            if (!record || !Array.isArray(record.notes)) return;
+            const nextNotes = record.notes.filter(item => item.id !== noteId);
+            if (nextNotes.length !== record.notes.length) {
+                record.notes = nextNotes;
+                writeUserRecord(currentUserKey, record);
+            }
+        }
+
+        function updateNoteInUserStorage(noteId, updates) {
+            if (!currentUserKey || !noteId) return;
+            const record = readUserRecord(currentUserKey);
+            if (!record || !Array.isArray(record.notes)) return;
+            const target = record.notes.find(item => item.id === noteId);
+            if (!target) return;
+            Object.assign(target, updates);
+            writeUserRecord(currentUserKey, record);
+        }
+
+        function clearAllNotesFromUserStorage() {
+            if (!currentUserKey) return;
+            const record = readUserRecord(currentUserKey);
+            if (!record) return;
+            record.notes = [];
+            writeUserRecord(currentUserKey, record);
+        }
+
+        // ============================================================
+        // OPTIONAL GOOGLE FORM (POST) & GOOGLE SHEET CSV (GET)
+        // ============================================================
+        function sendToGoogleForm(entry) {
+            if (!GOOGLE_FORM_ACTION_URL.trim()) return;
+            try {
+                const params = new URLSearchParams();
+                if (FORM_FIELDS.note) params.append(FORM_FIELDS.note, entry.note || '');
+                if (FORM_FIELDS.color) params.append(FORM_FIELDS.color, entry.color || '');
+                if (FORM_FIELDS.size) params.append(FORM_FIELDS.size, entry.size || '');
+
+                fetch(GOOGLE_FORM_ACTION_URL.trim(), {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
+                }).catch(() => {
+                    // Fail silently offline; localStorage still has the note
+                });
+            } catch (err) {
+                // Ignore network errors
+            }
+        }
+
+        function parseCSV(csvText) {
+            const rows = [];
+            let currentRow = [];
+            let currentField = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < csvText.length; i++) {
+                const ch = csvText[i];
+                const next = csvText[i + 1];
+
+                if (inQuotes) {
+                    if (ch === '"' && next === '"') {
+                        currentField += '"';
+                        i++;
+                    } else if (ch === '"') {
+                        inQuotes = false;
+                    } else {
+                        currentField += ch;
+                    }
+                } else {
+                    if (ch === '"') {
+                        inQuotes = true;
+                    } else if (ch === ',') {
+                        currentRow.push(currentField);
+                        currentField = '';
+                    } else if (ch === '\r' && next === '\n') {
+                        currentRow.push(currentField);
+                        rows.push(currentRow);
+                        currentRow = [];
+                        currentField = '';
+                        i++;
+                    } else if (ch === '\n' || ch === '\r') {
+                        currentRow.push(currentField);
+                        rows.push(currentRow);
+                        currentRow = [];
+                        currentField = '';
+                    } else {
+                        currentField += ch;
+                    }
+                }
+            }
+
+            if (currentField.length > 0 || currentRow.length > 0) {
+                currentRow.push(currentField);
+                rows.push(currentRow);
+            }
+
+            return rows;
+        }
+
+        async function loadFromGoogleSheet() {
+            if (!GOOGLE_SHEET_CSV_URL.trim()) return;
+            try {
+                const response = await fetch(GOOGLE_SHEET_CSV_URL.trim());
+                if (!response.ok) return;
+                const csvText = await response.text();
+                const rows = parseCSV(csvText);
+                // Row 0 is the header row; Column 0 is Google's automatic Timestamp
+                const dataRows = rows.slice(1).filter(row => row.length >= 2 && (row[1] || '').trim() !== '');
+                if (dataRows.length === 0) return;
+
+                const sheetNotes = dataRows.map((row, idx) => ({
+                    id: 'sheet_' + idx + '_' + (row[1] || '').length,
+                    type: (row[3] || '').trim().toLowerCase() === 'sticky' ? 'sticky' : 'chalk',
+                    note: (row[1] || '').trim(),
+                    color: (row[2] || '').trim() || '#f5f5f5',
+                    size: ['sm', 'md', 'lg'].includes((row[3] || '').trim()) ? (row[3] || '').trim() : 'md'
+                }));
+
+                renderNoteList(sheetNotes, `Loaded ${sheetNotes.length} shared note${sheetNotes.length === 1 ? '' : 's'} from Google Sheets.`);
+            } catch (err) {
+                syncStatus.textContent = 'Using local chalkboard storage (Google Sheet unreachable).';
+            }
+        }
+
+        // ============================================================
+        // AUTH UI & MODAL LOGIC (Sign Up / Log In / Log Out)
+        // ============================================================
+        function updateAuthUI() {
+            if (currentUserKey) {
+                authStatus.textContent = `Signed in as ${currentDisplayName} (key: ${getUserStorageKey(currentUserKey)})`;
+                openSignupBtn.classList.add('hidden');
+                openLoginBtn.classList.add('hidden');
+                logoutBtn.classList.remove('hidden');
+            } else {
+                authStatus.textContent = 'Not logged in — notes are temporary.';
+                openSignupBtn.classList.remove('hidden');
+                openLoginBtn.classList.remove('hidden');
+                logoutBtn.classList.add('hidden');
+            }
+        }
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            authError.textContent = '';
+
+            if (mode === 'signup') {
+                authModalTitle.textContent = 'Sign Up';
+                authModalSubtitle.textContent = 'Pick a username and a made-up 4-digit PIN (do not use a real password).';
+                authSubmitBtn.textContent = 'Create Account';
+                authSwitchText.textContent = 'Already have an account?';
+                authSwitchBtn.textContent = 'Log In';
+            } else {
+                authModalTitle.textContent = 'Log In';
+                authModalSubtitle.textContent = 'Enter your username and 4-digit PIN to load your chalkboard.';
+                authSubmitBtn.textContent = 'Log In';
+                authSwitchText.textContent = 'Need an account?';
+                authSwitchBtn.textContent = 'Sign Up';
+            }
+        }
+
+        function openAuthModal(mode) {
+            setAuthMode(mode);
+            authUsernameInput.value = '';
+            authPinInput.value = '';
+            authPinInput.type = 'password';
+            togglePinBtn.textContent = 'Show';
+            authModalBackdrop.classList.remove('hidden');
+            authUsernameInput.focus();
+        }
+
+        function closeAuthModal() {
+            authModalBackdrop.classList.add('hidden');
+            authError.textContent = '';
+        }
+
+        function handleAuthSubmit(event) {
+            event.preventDefault();
+            const rawName = authUsernameInput.value.trim();
+            const normalized = rawName.toLowerCase();
+            const pin = authPinInput.value.trim();
+
+            if (!rawName) {
+                authError.textContent = 'Please enter a username.';
+                authUsernameInput.focus();
+                return;
+            }
+
+            if (rawName.length > 24) {
+                authError.textContent = 'Username must be 24 characters or fewer.';
+                authUsernameInput.focus();
+                return;
+            }
+
+            if (!/^\d{4}$/.test(pin)) {
+                authError.textContent = 'PIN must be exactly 4 digits (e.g. 1234).';
+                authPinInput.focus();
+                return;
+            }
+
+            if (!isStorageAvailable()) {
+                authError.textContent = 'Browser localStorage is unavailable or blocked in this window.';
+                return;
+            }
+
+            if (authMode === 'signup') {
+                const existing = readUserRecord(normalized);
+                if (existing) {
+                    authError.textContent = `Username "${rawName}" already exists. Try Log In instead.`;
+                    return;
+                }
+
+                const newRecord = {
+                    username: rawName,
+                    pin: pin,
+                    notes: []
+                };
+
+                if (!writeUserRecord(normalized, newRecord)) {
+                    authError.textContent = 'Could not create account in localStorage.';
+                    return;
+                }
+
+                currentUserKey = normalized;
+                currentDisplayName = rawName;
+                setSessionUser(normalized);
+                updateAuthUI();
+                closeAuthModal();
+                loadCurrentUserNotes(newRecord);
+                syncStatus.textContent = `Account created! Welcome, ${currentDisplayName}.`;
+            } else {
+                const record = readUserRecord(normalized);
+                if (!record) {
+                    authError.textContent = `No account found for "${rawName}". Try Sign Up first.`;
+                    return;
+                }
+
+                if (String(record.pin) !== pin) {
+                    authError.textContent = 'Incorrect 4-digit PIN. Please try again.';
+                    authPinInput.focus();
+                    return;
+                }
+
+                currentUserKey = normalized;
+                currentDisplayName = record.username || rawName;
+                setSessionUser(normalized);
+                updateAuthUI();
+                closeAuthModal();
+                loadCurrentUserNotes(record);
+            }
+        }
+
+        function handleLogout() {
+            if (isErasing) {
+                finishEraserDrag();
+            }
+            currentUserKey = null;
+            currentDisplayName = '';
+            noteInput.value = '';
+            setSessionUser(null);
+            updateAuthUI();
+            clearBoard();
+            syncStatus.textContent = 'Logged out — sign up or log in to save notes again.';
+        }
+
+        openSignupBtn.addEventListener('click', () => openAuthModal('signup'));
+        openLoginBtn.addEventListener('click', () => openAuthModal('login'));
+        logoutBtn.addEventListener('click', handleLogout);
+        authCancelBtn.addEventListener('click', closeAuthModal);
+        authForm.addEventListener('submit', handleAuthSubmit);
+        authSwitchBtn.addEventListener('click', () => {
+            setAuthMode(authMode === 'signup' ? 'login' : 'signup');
+            authUsernameInput.focus();
+        });
+        togglePinBtn.addEventListener('click', () => {
+            const isHidden = authPinInput.type === 'password';
+            authPinInput.type = isHidden ? 'text' : 'password';
+            togglePinBtn.textContent = isHidden ? 'Hide' : 'Show';
+        });
+        authPinInput.addEventListener('input', () => {
+            // Keep only numeric characters in the 4-digit PIN input
+            authPinInput.value = authPinInput.value.replace(/\D/g, '').slice(0, 4);
+        });
+        authModalBackdrop.addEventListener('click', (event) => {
+            if (event.target === authModalBackdrop) {
+                closeAuthModal();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            if (!authModalBackdrop.classList.contains('hidden')) {
+                closeAuthModal();
+            } else if (!clearModalBackdrop.classList.contains('hidden')) {
+                closeClearModal();
+            } else if (isErasing) {
+                finishEraserDrag();
+            }
+        });
+
+        // ============================================================
+        // CHALK COLOR, SIZE & FLOATING CHALK STICK HELPERS
+        // ============================================================
+        function getFontSizeForChalk(size) {
+            const mobile = window.innerWidth <= 600;
+            if (size === 'sm') return mobile ? '1.2rem' : '1.45rem';
+            if (size === 'lg') return mobile ? '1.85rem' : '2.35rem';
+            return mobile ? '1.45rem' : '1.85rem';
+        }
+
+        function getBrushRadiusForChalk(size) {
+            if (size === 'sm') return 1.8;
+            if (size === 'lg') return 5.5;
+            return 3.2;
+        }
+
+        function showActiveChalkAt(clientX, clientY, color, tiltDeg = -28) {
+            activeChalk.style.display = 'block';
+            activeChalk.style.background = color;
+            activeChalk.style.left = `${clientX}px`;
+            activeChalk.style.top = `${clientY - 5}px`;
+            activeChalk.style.transform = `rotate(${tiltDeg}deg)`;
+        }
+
+        function hideActiveChalk() {
+            activeChalk.style.display = 'none';
+        }
+
+        document.querySelectorAll('.chalk-stick').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.chalk-stick').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentColor = btn.dataset.color || '#f5f5f5';
+            });
+        });
+
+        document.querySelectorAll('.size-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentSize = btn.dataset.size || 'md';
+            });
+        });
+
+        // ============================================================
+        // CANVAS RESIZE & BOARD RESET
+        // ============================================================
+        function resizeCanvas(preserveDrawing = true) {
+            const rect = boardFrame.getBoundingClientRect();
+            const width = Math.max(1, Math.round(boardFrame.clientWidth || rect.width));
+            const height = Math.max(1, Math.round(boardFrame.clientHeight || rect.height));
+            const dpr = window.devicePixelRatio || 1;
+
+            let snapshot = null;
+            if (preserveDrawing && chalkCanvas.width > 0 && chalkCanvas.height > 0) {
+                snapshot = document.createElement('canvas');
+                snapshot.width = chalkCanvas.width;
+                snapshot.height = chalkCanvas.height;
+                const snapCtx = snapshot.getContext('2d');
+                snapCtx.drawImage(chalkCanvas, 0, 0);
+            }
+
+            currentDpr = dpr;
+            chalkCanvas.width = Math.round(width * dpr);
+            chalkCanvas.height = Math.round(height * dpr);
+            chalkCanvas.style.width = `${width}px`;
+            chalkCanvas.style.height = `${height}px`;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            if (snapshot && snapshot.width > 0 && snapshot.height > 0) {
+                ctx.save();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.drawImage(snapshot, 0, 0, chalkCanvas.width, chalkCanvas.height);
+                ctx.restore();
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        }
+
+        function clearBoard() {
+            boardGeneration++;
+            hideActiveChalk();
+            notesContainer.innerHTML = '';
+            bakedNotes = [];
+            autoPlaceOffset = 0;
+            topZIndex = 10;
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, chalkCanvas.width, chalkCanvas.height);
+            ctx.restore();
+            ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
+            resizeCanvas(false);
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas(true);
+            clampAllItemsToBoard();
+        });
+
+        // ============================================================
+        // BOARD SAFE AREA & ITEM PLACEMENT HELPERS
+        // ============================================================
+        function getSafeBounds() {
+            const padX = 16;
+            const minX = padX;
+            const maxX = Math.max(minX + 120, boardFrame.clientWidth - padX);
+            const headerBottom = boardHeader.offsetTop + boardHeader.offsetHeight;
+            const minY = Math.max(120, headerBottom + 10);
+            const maxY = Math.max(minY + 110, tray.offsetTop - 16);
+            return { minX, maxX, minY, maxY };
+        }
+
+        function clampPosition(x, y, elWidth, elHeight) {
+            const bounds = getSafeBounds();
+            const safeMaxX = Math.max(bounds.minX, bounds.maxX - elWidth);
+            const safeMaxY = Math.max(bounds.minY, bounds.maxY - elHeight);
+            return {
+                x: Math.round(Math.min(Math.max(bounds.minX, x), safeMaxX)),
+                y: Math.round(Math.min(Math.max(bounds.minY, y), safeMaxY))
+            };
+        }
+
+        function getNextPlacement(estimatedW, estimatedH) {
+            const bounds = getSafeBounds();
+            const usableW = Math.max(160, bounds.maxX - bounds.minX - estimatedW);
+            const usableH = Math.max(80, bounds.maxY - bounds.minY - estimatedH);
+            const stepY = 58;
+            const stepX = 36;
+            const rows = Math.max(1, Math.floor(usableH / stepY) + 1);
+            const idx = autoPlaceOffset++;
+            const row = idx % rows;
+            const col = Math.floor(idx / rows);
+            const rawX = bounds.minX + ((col * (estimatedW * 0.6 + stepX)) % usableW);
+            const rawY = bounds.minY + row * stepY;
+            return clampPosition(rawX, rawY, estimatedW, estimatedH);
+        }
+
+        function clampAllItemsToBoard() {
+            const items = notesContainer.querySelectorAll('.note, .sticky-note');
+            items.forEach(el => {
+                const curX = parseFloat(el.style.left) || 16;
+                const curY = parseFloat(el.style.top) || 180;
+                const clamped = clampPosition(curX, curY, el.offsetWidth, el.offsetHeight);
+                el.style.left = `${clamped.x}px`;
+                el.style.top = `${clamped.y}px`;
+            });
+        }
+
+        // ============================================================
+        // FREEHAND CHALK DRAWING MECHANIC
+        // ============================================================
+        function drawChalkSegment(x0, y0, x1, y1, color, size) {
+            const radius = getBrushRadiusForChalk(size);
+            const dist = Math.hypot(x1 - x0, y1 - y0);
+            const steps = Math.max(1, Math.ceil(dist / 2.2));
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = color;
+
+            for (let i = 0; i <= steps; i++) {
+                const t = i / steps;
+                const px = x0 + (x1 - x0) * t;
+                const py = y0 + (y1 - y0) * t;
+
+                // Soft core chalk mark
+                ctx.globalAlpha = 0.38;
+                ctx.beginPath();
+                ctx.arc(px, py, radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Tiny grainy chalk dust specks for authentic rough slate texture
+                const specks = Math.max(2, Math.round(radius * 1.4));
+                for (let s = 0; s < specks; s++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const spread = Math.random() * radius * 1.2;
+                    const speckSize = 0.6 + Math.random() * 1.1;
+                    ctx.globalAlpha = 0.14 + Math.random() * 0.28;
+                    ctx.fillRect(
+                        px + Math.cos(angle) * spread,
+                        py + Math.sin(angle) * spread,
+                        speckSize,
+                        speckSize
+                    );
+                }
+            }
+
+            ctx.restore();
+        }
+
+        function isModalOpen() {
+            return !authModalBackdrop.classList.contains('hidden') ||
+                !clearModalBackdrop.classList.contains('hidden');
+        }
+
+        chalkCanvas.addEventListener('pointerdown', (event) => {
+            if (isErasing || isModalOpen()) return;
+            if (event.button !== 0 && event.pointerType === 'mouse') return;
+
+            event.preventDefault();
+            const rect = chalkCanvas.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+
+            isDrawing = true;
+            activeDrawPointerId = event.pointerId;
+            lastDrawX = x;
+            lastDrawY = y;
+
+            try {
+                chalkCanvas.setPointerCapture(event.pointerId);
+            } catch (err) {
+                // Ignore if capture is unsupported
+            }
+
+            drawChalkSegment(x, y, x, y, currentColor, currentSize);
+            showActiveChalkAt(event.clientX, event.clientY, currentColor, -30);
+        });
+
+        chalkCanvas.addEventListener('pointermove', (event) => {
+            if (!isDrawing || event.pointerId !== activeDrawPointerId) return;
+            event.preventDefault();
+
+            const rect = chalkCanvas.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+
+            drawChalkSegment(lastDrawX, lastDrawY, x, y, currentColor, currentSize);
+            showActiveChalkAt(event.clientX, event.clientY, currentColor, -28 + (Math.random() - 0.5) * 6);
+
+            lastDrawX = x;
+            lastDrawY = y;
+        });
+
+        function finishDrawing(event) {
+            if (!isDrawing || (event && event.pointerId !== activeDrawPointerId)) return;
+            isDrawing = false;
+            try {
+                if (activeDrawPointerId !== null) {
+                    chalkCanvas.releasePointerCapture(activeDrawPointerId);
+                }
+            } catch (err) {
+                // Ignore if already released
+            }
+            activeDrawPointerId = null;
+            hideActiveChalk();
+        }
+
+        chalkCanvas.addEventListener('pointerup', finishDrawing);
+        chalkCanvas.addEventListener('pointercancel', finishDrawing);
+
+        // ============================================================
+        // DRAGGABLE CHALKBOARD ERASER (Erases Main Board + Individual Text Letters)
+        // ============================================================
+        function applyFeltEraserStroke(targetCtx, x0, y0, x1, y1) {
+            const dx = x1 - x0;
+            const dy = y1 - y0;
+            const dist = Math.hypot(dx, dy);
+            const steps = Math.max(1, Math.ceil(dist / 5));
+
+            targetCtx.save();
+            targetCtx.globalCompositeOperation = 'destination-out';
+
+            for (let i = 0; i <= steps; i++) {
+                const t = i / steps;
+                const px = x0 + dx * t;
+                const py = y0 + dy * t;
+
+                const grad = targetCtx.createRadialGradient(px, py, 8, px, py, 38);
+                grad.addColorStop(0, 'rgba(0,0,0,0.95)');
+                grad.addColorStop(0.7, 'rgba(0,0,0,0.7)');
+                grad.addColorStop(1, 'rgba(0,0,0,0)');
+                targetCtx.fillStyle = grad;
+                targetCtx.fillRect(px - 42, py - 26, 84, 52);
+            }
+
+            targetCtx.restore();
+        }
+
+        function eraseStrokeAt(clientX, clientY, prevClientX, prevClientY) {
+            const canvasRect = chalkCanvas.getBoundingClientRect();
+            applyFeltEraserStroke(
+                ctx,
+                prevClientX - canvasRect.left,
+                prevClientY - canvasRect.top,
+                clientX - canvasRect.left,
+                clientY - canvasRect.top
+            );
+
+            // Also erase letters pixel-by-pixel inside any overlapping draggable chalk notes
+            const strokeMinX = Math.min(prevClientX, clientX) - 46;
+            const strokeMaxX = Math.max(prevClientX, clientX) + 46;
+            const strokeMinY = Math.min(prevClientY, clientY) - 30;
+            const strokeMaxY = Math.max(prevClientY, clientY) + 30;
+
+            for (const item of bakedNotes) {
+                const rect = item.canvas.getBoundingClientRect();
+                const overlaps =
+                    strokeMaxX >= rect.left &&
+                    strokeMinX <= rect.right &&
+                    strokeMaxY >= rect.top &&
+                    strokeMinY <= rect.bottom;
+
+                if (!overlaps) continue;
+
+                applyFeltEraserStroke(
+                    item.ctx,
+                    prevClientX - rect.left,
+                    prevClientY - rect.top,
+                    clientX - rect.left,
+                    clientY - rect.top
+                );
+                item.touchedByEraser = true;
+            }
+
+            boardChangedByEraser = true;
+        }
+
+        eraserBlock.addEventListener('pointerdown', (event) => {
+            if (isModalOpen()) return;
+            if (event.button !== 0 && event.pointerType === 'mouse') return;
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            const rect = eraserBlock.getBoundingClientRect();
+            eraserGrabOffsetX = event.clientX - rect.left;
+            eraserGrabOffsetY = event.clientY - rect.top;
+
+            isErasing = true;
+            activeEraserPointerId = event.pointerId;
+            boardChangedByEraser = false;
+
+            // Reparent to body BEFORE setting fixed position and pointer capture (prevents jump/drop)
+            document.body.appendChild(eraserBlock);
+            document.body.classList.add('is-erasing');
+            eraserBlock.classList.add('dragging');
+            eraserBlock.style.left = `${rect.left}px`;
+            eraserBlock.style.top = `${rect.top}px`;
+
+            try {
+                eraserBlock.setPointerCapture(event.pointerId);
+            } catch (err) {
+                // Window listeners still keep the eraser glued smoothly
+            }
+
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            lastEraserCenterX = centerX;
+            lastEraserCenterY = centerY;
+
+            eraseStrokeAt(centerX, centerY, centerX, centerY);
+        });
+
+        window.addEventListener('pointermove', (event) => {
+            if (!isErasing || event.pointerId !== activeEraserPointerId) return;
+            event.preventDefault();
+
+            const halfW = eraserBlock.offsetWidth / 2;
+            const halfH = eraserBlock.offsetHeight / 2;
+            const rawLeft = event.clientX - eraserGrabOffsetX;
+            const rawTop = event.clientY - eraserGrabOffsetY;
+            // Keep eraser reachable near viewport edges even during fast sweeps
+            const nextLeft = Math.min(Math.max(-halfW, rawLeft), window.innerWidth - halfW);
+            const nextTop = Math.min(Math.max(-halfH, rawTop), window.innerHeight - halfH);
+            eraserBlock.style.left = `${nextLeft}px`;
+            eraserBlock.style.top = `${nextTop}px`;
+
+            const centerX = nextLeft + halfW;
+            const centerY = nextTop + halfH;
+
+            eraseStrokeAt(centerX, centerY, lastEraserCenterX, lastEraserCenterY);
+            lastEraserCenterX = centerX;
+            lastEraserCenterY = centerY;
+        });
+
+        function finishEraserDrag(event) {
+            if (!isErasing) return;
+            if (event && event.pointerId !== undefined && event.pointerId !== activeEraserPointerId) return;
+
+            isErasing = false;
+            try {
+                if (activeEraserPointerId !== null) {
+                    eraserBlock.releasePointerCapture(activeEraserPointerId);
+                }
+            } catch (err) {
+                // Ignore if already released
+            }
+            activeEraserPointerId = null;
+
+            // Snap eraser cleanly back into its tray slot
+            document.body.classList.remove('is-erasing');
+            eraserBlock.classList.remove('dragging');
+            eraserBlock.style.left = '';
+            eraserBlock.style.top = '';
+            eraserSlot.appendChild(eraserBlock);
+
+            if (boardChangedByEraser) {
+                boardChangedByEraser = false;
+                checkErasedNotes();
+            }
+        }
+
+        window.addEventListener('pointerup', finishEraserDrag);
+        window.addEventListener('pointercancel', finishEraserDrag);
+        window.addEventListener('blur', () => finishEraserDrag());
+
+        // ============================================================
+        // COUNT OPAQUE PIXELS & CHECK FOR COMPLETELY ERASED NOTES
+        // ============================================================
+        function countOpaquePixels(targetCtx, targetCanvas, x, y, width, height, dpr) {
+            const scale = dpr || currentDpr;
+            const sx = Math.max(0, Math.floor(x * scale));
+            const sy = Math.max(0, Math.floor(y * scale));
+            const ex = Math.min(targetCanvas.width, Math.ceil((x + width) * scale));
+            const ey = Math.min(targetCanvas.height, Math.ceil((y + height) * scale));
+            const sw = ex - sx;
+            const sh = ey - sy;
+
+            if (sw <= 0 || sh <= 0) return 0;
+
+            try {
+                const data = targetCtx.getImageData(sx, sy, sw, sh).data;
+                let count = 0;
+                // Sample every 4th pixel for snappy mobile performance
+                for (let i = 3; i < data.length; i += 16) {
+                    if (data[i] > 35) count++;
+                }
+                return count;
+            } catch (err) {
+                return 1; // Keep note safe if getImageData fails
+            }
+        }
+
+        function checkErasedNotes() {
+            const remaining = [];
+            let removedCount = 0;
+
+            for (const item of bakedNotes) {
+                if (!item.touchedByEraser) {
+                    remaining.push(item);
+                    continue;
+                }
+
+                item.touchedByEraser = false;
+                const currentOpaque = countOpaquePixels(
+                    item.ctx,
+                    item.canvas,
+                    0,
+                    0,
+                    item.width,
+                    item.height,
+                    item.dpr
+                );
+                const threshold = Math.max(1, Math.floor(item.originalOpaque * 0.12));
+
+                if (item.originalOpaque > 0 && currentOpaque <= threshold) {
+                    if (item.noteEl && item.noteEl.parentNode) {
+                        item.noteEl.parentNode.removeChild(item.noteEl);
+                    }
+                    removeNoteFromUserStorage(item.id);
+                    removedCount++;
+                } else {
+                    remaining.push(item);
+                }
+            }
+
+            bakedNotes = remaining;
+
+            if (removedCount > 0 && currentUserKey) {
+                syncStatus.textContent = `Erased ${removedCount} note${removedCount === 1 ? '' : 's'} from ${currentDisplayName}'s board.`;
+            }
+        }
+
+        // ============================================================
+        // DRAGGING FOR CHALK TEXT NOTES & STICKY NOTES
+        // ============================================================
+        function bringToFront(el) {
+            topZIndex++;
+            el.style.zIndex = String(topZIndex);
+        }
+
+        function makeNoteDraggable(noteEl, noteId) {
+            let dragging = false;
+            let activePointerId = null;
+            let offsetX = 0;
+            let offsetY = 0;
+
+            noteEl.addEventListener('pointerdown', (event) => {
+                if (isErasing || isModalOpen()) return;
+                if (event.button !== 0 && event.pointerType === 'mouse') return;
+
+                event.stopPropagation();
+                event.preventDefault();
+
+                const boardRect = boardFrame.getBoundingClientRect();
+                const elRect = noteEl.getBoundingClientRect();
+
+                dragging = true;
+                activePointerId = event.pointerId;
+                offsetX = event.clientX - elRect.left;
+                offsetY = event.clientY - elRect.top;
+
+                bringToFront(noteEl);
+                noteEl.classList.add('dragging-item');
+                hideActiveChalk();
+
+                try {
+                    noteEl.setPointerCapture(event.pointerId);
+                } catch (err) {
+                    // Ignore capture fallback
+                }
+
+                // Sync left/top to exact current visual position before moving
+                noteEl.style.left = `${elRect.left - boardRect.left - boardFrame.clientLeft}px`;
+                noteEl.style.top = `${elRect.top - boardRect.top - boardFrame.clientTop}px`;
+            });
+
+            noteEl.addEventListener('pointermove', (event) => {
+                if (!dragging || event.pointerId !== activePointerId) return;
+                event.preventDefault();
+
+                const boardRect = boardFrame.getBoundingClientRect();
+                const rawX = event.clientX - boardRect.left - boardFrame.clientLeft - offsetX;
+                const rawY = event.clientY - boardRect.top - boardFrame.clientTop - offsetY;
+                const clamped = clampPosition(rawX, rawY, noteEl.offsetWidth, noteEl.offsetHeight);
+
+                noteEl.style.left = `${clamped.x}px`;
+                noteEl.style.top = `${clamped.y}px`;
+            });
+
+            function endDrag(event) {
+                if (!dragging || event.pointerId !== activePointerId) return;
+                dragging = false;
+                try {
+                    noteEl.releasePointerCapture(activePointerId);
+                } catch (err) {
+                    // Ignore if already released
+                }
+                activePointerId = null;
+                noteEl.classList.remove('dragging-item');
+
+                const finalX = parseFloat(noteEl.style.left) || 0;
+                const finalY = parseFloat(noteEl.style.top) || 0;
+                updateNoteInUserStorage(noteId, { x: Math.round(finalX), y: Math.round(finalY) });
+            }
+
+            noteEl.addEventListener('pointerup', endDrag);
+            noteEl.addEventListener('pointercancel', endDrag);
+        }
+
+        function makeStickyDraggable(stickyEl, handleEl, noteId) {
+            let dragging = false;
+            let activePointerId = null;
+            let offsetX = 0;
+            let offsetY = 0;
+
+            handleEl.addEventListener('pointerdown', (event) => {
+                if (event.target.closest('button')) return;
+                if (isErasing || isModalOpen()) return;
+                if (event.button !== 0 && event.pointerType === 'mouse') return;
+
+                event.stopPropagation();
+                event.preventDefault();
+
+                const boardRect = boardFrame.getBoundingClientRect();
+                const currentLeft = parseFloat(stickyEl.style.left) || 0;
+                const currentTop = parseFloat(stickyEl.style.top) || 0;
+
+                dragging = true;
+                activePointerId = event.pointerId;
+                offsetX = (event.clientX - boardRect.left - boardFrame.clientLeft) - currentLeft;
+                offsetY = (event.clientY - boardRect.top - boardFrame.clientTop) - currentTop;
+
+                bringToFront(stickyEl);
+                stickyEl.classList.add('dragging-item');
+
+                try {
+                    handleEl.setPointerCapture(event.pointerId);
+                } catch (err) {
+                    // Ignore capture fallback
+                }
+            });
+
+            handleEl.addEventListener('pointermove', (event) => {
+                if (!dragging || event.pointerId !== activePointerId) return;
+                event.preventDefault();
+
+                const boardRect = boardFrame.getBoundingClientRect();
+                const rawX = event.clientX - boardRect.left - boardFrame.clientLeft - offsetX;
+                const rawY = event.clientY - boardRect.top - boardFrame.clientTop - offsetY;
+                const clamped = clampPosition(rawX, rawY, stickyEl.offsetWidth, stickyEl.offsetHeight);
+
+                stickyEl.style.left = `${clamped.x}px`;
+                stickyEl.style.top = `${clamped.y}px`;
+            });
+
+            function endDrag(event) {
+                if (!dragging || event.pointerId !== activePointerId) return;
+                dragging = false;
+                try {
+                    handleEl.releasePointerCapture(activePointerId);
+                } catch (err) {
+                    // Ignore if already released
+                }
+                activePointerId = null;
+                stickyEl.classList.remove('dragging-item');
+
+                const finalX = parseFloat(stickyEl.style.left) || 0;
+                const finalY = parseFloat(stickyEl.style.top) || 0;
+                updateNoteInUserStorage(noteId, { x: Math.round(finalX), y: Math.round(finalY) });
+            }
+
+            handleEl.addEventListener('pointerup', endDrag);
+            handleEl.addEventListener('pointercancel', endDrag);
+        }
+
+        // ============================================================
+        // TYPING ANIMATION & BAKING TEXT ONTO PER-NOTE ERASABLE CANVAS
+        // ============================================================
+        function wait(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function createNoteElement(noteColor, noteSize, noteId, posX, posY) {
+            const bounds = getSafeBounds();
+            const el = document.createElement('div');
+            el.className = 'note';
+            el.dataset.noteId = noteId;
+            el.style.color = noteColor;
+            el.style.fontSize = getFontSizeForChalk(noteSize);
+            el.style.textShadow = `1px 1px 2px rgba(255,255,255,0.2), 0 0 8px ${noteColor}40`;
+            el.style.maxWidth = `${Math.max(140, bounds.maxX - bounds.minX)}px`;
+            el.style.left = `${posX}px`;
+            el.style.top = `${posY}px`;
+            el.title = 'Drag to move, or use the eraser to wipe letters';
+
+            const preview = document.createElement('div');
+            preview.className = 'note-text-preview';
+            el.appendChild(preview);
+
+            const miniCanvas = document.createElement('canvas');
+            miniCanvas.className = 'note-canvas';
+            el.appendChild(miniCanvas);
+
+            bringToFront(el);
+            makeNoteDraggable(el, noteId);
+            return el;
+        }
+
+        async function typeNote(noteElement, text, color, noteId, gen) {
+            const preview = noteElement.querySelector('.note-text-preview');
+            if (!preview) return;
+
+            const bulletChars = ['-', ' '];
+            for (const ch of bulletChars) {
+                if (gen !== boardGeneration) return;
+                const bSpan = document.createElement('span');
+                bSpan.className = 'bullet';
+                bSpan.textContent = ch;
+                preview.appendChild(bSpan);
+            }
+
+            for (let i = 0; i < text.length; i++) {
+                if (gen !== boardGeneration) {
+                    hideActiveChalk();
+                    return;
+                }
+
+                const span = document.createElement('span');
+                span.textContent = text[i];
+                preview.appendChild(span);
+
+                if (!noteElement.classList.contains('dragging-item')) {
+                    const rect = span.getBoundingClientRect();
+                    const wobble = (Math.random() - 0.5) * 8;
+                    showActiveChalkAt(rect.right - 1, rect.top + rect.height * 0.78, color, -28 + wobble);
+                }
+
+                const delay = text[i] === ' ' ? 35 : 40 + Math.random() * 45;
+                await wait(delay);
+            }
+
+            if (gen !== boardGeneration) return;
+            hideActiveChalk();
+
+            // Wait a frame so wrapped layout settles before baking onto this note's mini canvas
+            requestAnimationFrame(() => {
+                if (gen !== boardGeneration) return;
+                bakeNoteToCanvas(noteElement, noteId);
+            });
+        }
+
+        function bakeNoteToCanvas(noteElement, noteId) {
+            const preview = noteElement.querySelector('.note-text-preview');
+            const miniCanvas = noteElement.querySelector('.note-canvas');
+            if (!preview || !miniCanvas) return;
+
+            const spans = preview.querySelectorAll('span');
+            if (spans.length === 0) return;
+
+            const noteRect = noteElement.getBoundingClientRect();
+            const noteW = Math.max(28, Math.ceil(noteRect.width) + 4);
+            const noteH = Math.max(28, Math.ceil(noteRect.height) + 6);
+            const dpr = window.devicePixelRatio || 1;
+
+            miniCanvas.width = Math.round(noteW * dpr);
+            miniCanvas.height = Math.round(noteH * dpr);
+            miniCanvas.style.width = `${noteW}px`;
+            miniCanvas.style.height = `${noteH}px`;
+
+            const miniCtx = miniCanvas.getContext('2d');
+            miniCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const computed = window.getComputedStyle(noteElement);
+            miniCtx.save();
+            miniCtx.globalCompositeOperation = 'source-over';
+            miniCtx.font = `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+            miniCtx.fillStyle = computed.color;
+            miniCtx.textBaseline = 'top';
+            miniCtx.shadowColor = computed.color;
+            miniCtx.shadowBlur = 2.5;
+
+            spans.forEach(span => {
+                const ch = span.textContent;
+                const r = span.getBoundingClientRect();
+                // Account for the note's transparent border so baked chalk aligns with zero shift
+                const x = r.left - noteRect.left - noteElement.clientLeft;
+                const y = r.top - noteRect.top - noteElement.clientTop;
+
+                // Slight double-pass for crumbly chalk texture
+                miniCtx.globalAlpha = span.classList.contains('bullet') ? 0.8 : 0.92;
+                miniCtx.fillText(ch, x, y);
+                miniCtx.globalAlpha = 0.25;
+                miniCtx.fillText(ch, x + 0.6, y + 0.5);
+            });
+
+            miniCtx.restore();
+
+            // Lock note size to its baked canvas so hovering/dragging never shifts letters
+            noteElement.style.width = `${noteW}px`;
+            noteElement.style.height = `${noteH}px`;
+            noteElement.style.padding = '0';
+            preview.style.display = 'none';
+            miniCanvas.style.display = 'block';
+
+            const curX = parseFloat(noteElement.style.left) || 0;
+            const curY = parseFloat(noteElement.style.top) || 0;
+            const clamped = clampPosition(curX, curY, noteW, noteH);
+            noteElement.style.left = `${clamped.x}px`;
+            noteElement.style.top = `${clamped.y}px`;
+            updateNoteInUserStorage(noteId, { x: clamped.x, y: clamped.y });
+
+            const originalOpaque = countOpaquePixels(miniCtx, miniCanvas, 0, 0, noteW, noteH, dpr);
+
+            bakedNotes.push({
+                id: noteId,
+                noteEl: noteElement,
+                canvas: miniCanvas,
+                ctx: miniCtx,
+                width: noteW,
+                height: noteH,
+                dpr,
+                originalOpaque,
+                touchedByEraser: false
+            });
+        }
+
+        // ============================================================
+        // STICKY NOTE CREATION & EDITING
+        // ============================================================
+        function createStickyNoteElement(entry, focusAfterAdd = false) {
+            const stickyEl = document.createElement('div');
+            stickyEl.className = 'sticky-note';
+            stickyEl.dataset.noteId = entry.id;
+            stickyEl.style.backgroundColor = entry.color || STICKY_COLORS[0].hex;
+            stickyEl.style.setProperty('--tilt', `${entry.tilt ?? -1.5}deg`);
+            stickyEl.style.left = `${entry.x}px`;
+            stickyEl.style.top = `${entry.y}px`;
+            bringToFront(stickyEl);
+
+            const tape = document.createElement('div');
+            tape.className = 'sticky-tape';
+            stickyEl.appendChild(tape);
+
+            const header = document.createElement('div');
+            header.className = 'sticky-header';
+            header.title = 'Drag sticky note';
+
+            const colorRow = document.createElement('div');
+            colorRow.className = 'sticky-colors';
+            STICKY_COLORS.forEach(swatch => {
+                const dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = 'sticky-dot';
+                if ((entry.color || STICKY_COLORS[0].hex).toLowerCase() === swatch.hex.toLowerCase()) {
+                    dot.classList.add('active');
+                }
+                dot.style.backgroundColor = swatch.hex;
+                dot.title = `${swatch.label} sticky note`;
+                dot.setAttribute('aria-label', `${swatch.label} sticky note`);
+                dot.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    stickyEl.style.backgroundColor = swatch.hex;
+                    colorRow.querySelectorAll('.sticky-dot').forEach(d => d.classList.remove('active'));
+                    dot.classList.add('active');
+                    updateNoteInUserStorage(entry.id, { color: swatch.hex });
+                });
+                colorRow.appendChild(dot);
+            });
+            header.appendChild(colorRow);
+
+            let saveTimer = null;
+            let isDeleted = false;
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.type = 'button';
+            deleteBtn.className = 'sticky-delete';
+            deleteBtn.textContent = '×';
+            deleteBtn.title = 'Delete sticky note';
+            deleteBtn.setAttribute('aria-label', 'Delete sticky note');
+            deleteBtn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                isDeleted = true;
+                clearTimeout(saveTimer);
+                if (stickyEl.parentNode) {
+                    stickyEl.parentNode.removeChild(stickyEl);
+                }
+                removeNoteFromUserStorage(entry.id);
+                if (currentUserKey) {
+                    syncStatus.textContent = `Removed sticky note from ${currentDisplayName}'s board.`;
+                }
+            });
+            header.appendChild(deleteBtn);
+            stickyEl.appendChild(header);
+
+            const textarea = document.createElement('textarea');
+            textarea.className = 'sticky-textarea';
+            textarea.placeholder = 'Write sticky note...';
+            textarea.value = entry.note || '';
+            textarea.setAttribute('aria-label', 'Sticky note text');
+
+            // Keep typing taps from drawing on the canvas underneath
+            textarea.addEventListener('pointerdown', (event) => {
+                event.stopPropagation();
+                bringToFront(stickyEl);
+            });
+
+            textarea.addEventListener('input', () => {
+                if (isDeleted) return;
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(() => {
+                    if (!isDeleted) {
+                        updateNoteInUserStorage(entry.id, { note: textarea.value });
+                    }
+                }, 250);
+            });
+            textarea.addEventListener('blur', () => {
+                if (isDeleted) return;
+                clearTimeout(saveTimer);
+                updateNoteInUserStorage(entry.id, { note: textarea.value });
+            });
+
+            stickyEl.appendChild(textarea);
+            makeStickyDraggable(stickyEl, header, entry.id);
+            notesContainer.appendChild(stickyEl);
+
+            // Re-clamp after layout so it stays cleanly inside the board
+            const clamped = clampPosition(entry.x, entry.y, stickyEl.offsetWidth, stickyEl.offsetHeight);
+            stickyEl.style.left = `${clamped.x}px`;
+            stickyEl.style.top = `${clamped.y}px`;
+
+            if (focusAfterAdd) {
+                textarea.focus();
+            }
+        }
+
+        function addStickyNote() {
+            const noteText = noteInput.value.trim();
+            const stickyColor = STICKY_COLORS[nextStickyColorIndex % STICKY_COLORS.length].hex;
+            nextStickyColorIndex++;
+
+            const noteId = 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            const tilt = Number(((Math.random() - 0.5) * 4.5).toFixed(1));
+            const estimatedW = window.innerWidth <= 600 ? 175 : 205;
+            const pos = getNextPlacement(estimatedW, 155);
+
+            noteInput.value = '';
+
+            const entry = {
+                id: noteId,
+                type: 'sticky',
+                note: noteText,
+                color: stickyColor,
+                x: pos.x,
+                y: pos.y,
+                tilt
+            };
+
+            if (currentUserKey) {
+                const saved = addNoteToUserStorage(entry);
+                if (saved) {
+                    syncStatus.textContent = 'Sticky note saved! Drag the tape strip to move it.';
+                }
+            } else {
+                syncStatus.textContent = 'Temporary sticky note — sign up or log in to save!';
+            }
+
+            if (GOOGLE_FORM_ACTION_URL.trim() !== '' && noteText) {
+                sendToGoogleForm({ note: noteText, color: stickyColor, size: 'sticky' });
+            }
+
+            createStickyNoteElement(entry, noteText === '');
+        }
+
+        // ============================================================
+        // CLEAR ALL MODAL HANDLERS
+        // ============================================================
+        function openClearModal() {
+            clearModalBackdrop.classList.remove('hidden');
+            clearConfirmBtn.focus();
+        }
+
+        function closeClearModal() {
+            clearModalBackdrop.classList.add('hidden');
+        }
+
+        function confirmClearAll() {
+            clearBoard();
+            clearAllNotesFromUserStorage();
+            closeClearModal();
+            if (currentUserKey) {
+                syncStatus.textContent = `Cleared board for ${currentDisplayName}.`;
+            } else {
+                syncStatus.textContent = 'Board cleared.';
+            }
+        }
+
+        clearAllBtn.addEventListener('click', openClearModal);
+        clearCancelBtn.addEventListener('click', closeClearModal);
+        clearConfirmBtn.addEventListener('click', confirmClearAll);
+        clearModalBackdrop.addEventListener('click', (event) => {
+            if (event.target === clearModalBackdrop) {
+                closeClearModal();
+            }
+        });
+
+        // ============================================================
+        // ADDING & LOADING NOTES
+        // ============================================================
+        async function addNote() {
+            const noteText = noteInput.value.trim();
+            if (!noteText) return;
+
+            const noteColor = currentColor;
+            const noteSize = currentSize;
+            const noteId = 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            const gen = boardGeneration;
+            const pos = getNextPlacement(260, 52);
+
+            noteInput.value = '';
+
+            const entry = {
+                id: noteId,
+                type: 'chalk',
+                note: noteText,
+                color: noteColor,
+                size: noteSize,
+                x: pos.x,
+                y: pos.y
+            };
+
+            // Save to active user's separate localStorage key
+            if (currentUserKey) {
+                const saved = addNoteToUserStorage(entry);
+                if (saved) {
+                    syncStatus.textContent = `Saved to ${currentDisplayName}'s board — drag text to move!`;
+                }
+            } else {
+                syncStatus.textContent = 'Temporary note — sign up or log in to save!';
+            }
+
+            // Optional Google Form POST if configured later
+            if (GOOGLE_FORM_ACTION_URL.trim() !== '') {
+                sendToGoogleForm(entry);
+            }
+
+            const noteElement = createNoteElement(noteColor, noteSize, noteId, pos.x, pos.y);
+            notesContainer.appendChild(noteElement);
+            await typeNote(noteElement, noteText, noteColor, noteId, gen);
+        }
+
+        function renderNoteList(notes, statusMessage) {
+            clearBoard();
+            const gen = boardGeneration;
+
+            if (!Array.isArray(notes) || notes.length === 0) {
+                syncStatus.textContent = statusMessage;
+                return;
+            }
+
+            const chalkToBake = [];
+
+            notes.forEach(item => {
+                const safeId = item.id || ('n_' + Math.random().toString(36).slice(2, 9));
+
+                if (item.type === 'sticky') {
+                    const pos = (Number.isFinite(item.x) && Number.isFinite(item.y))
+                        ? { x: item.x, y: item.y }
+                        : getNextPlacement(205, 155);
+                    createStickyNoteElement({
+                        id: safeId,
+                        type: 'sticky',
+                        note: String(item.note || ''),
+                        color: item.color || STICKY_COLORS[0].hex,
+                        x: pos.x,
+                        y: pos.y,
+                        tilt: Number.isFinite(item.tilt) ? item.tilt : -1.5
+                    }, false);
+                    return;
+                }
+
+                // Chalk text note (supports older saved notes without type/x/y)
+                const safeColor = (item.color && item.color.trim()) ? item.color.trim() : '#f5f5f5';
+                const safeSize = ['sm', 'md', 'lg'].includes((item.size || '').trim()) ? item.size.trim() : 'md';
+                const pos = (Number.isFinite(item.x) && Number.isFinite(item.y))
+                    ? { x: item.x, y: item.y }
+                    : getNextPlacement(260, 52);
+
+                const el = createNoteElement(safeColor, safeSize, safeId, pos.x, pos.y);
+                const preview = el.querySelector('.note-text-preview');
+
+                ['-', ' '].forEach(ch => {
+                    const bSpan = document.createElement('span');
+                    bSpan.className = 'bullet';
+                    bSpan.textContent = ch;
+                    preview.appendChild(bSpan);
+                });
+
+                const text = String(item.note || '');
+                for (let i = 0; i < text.length; i++) {
+                    const span = document.createElement('span');
+                    span.textContent = text[i];
+                    preview.appendChild(span);
+                }
+
+                notesContainer.appendChild(el);
+                chalkToBake.push({ el, id: safeId });
+            });
+
+            syncStatus.textContent = statusMessage;
+
+            if (chalkToBake.length > 0) {
+                requestAnimationFrame(() => {
+                    if (gen !== boardGeneration) return;
+                    resizeCanvas(true);
+                    chalkToBake.forEach(item => bakeNoteToCanvas(item.el, item.id));
+                });
+            }
+        }
+
+        function loadCurrentUserNotes(record) {
+            const notes = Array.isArray(record && record.notes) ? record.notes : [];
+            const msg = notes.length === 0
+                ? `Welcome back, ${currentDisplayName}! Add a chalk note or sticky note.`
+                : `Loaded ${notes.length} item${notes.length === 1 ? '' : 's'} for ${currentDisplayName}.`;
+            renderNoteList(notes, msg);
+        }
+
+        // Add Note & Sticky Note Listeners
+        addBtn.addEventListener('click', addNote);
+        addStickyBtn.addEventListener('click', addStickyNote);
+        noteInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                addNote();
+            }
+        });
+
+        // ============================================================
+        // INITIALIZE ON LOAD
+        // ============================================================
+        function initApp() {
+            resizeCanvas(false);
+            if (!isStorageAvailable()) {
+                updateAuthUI();
+                syncStatus.textContent = 'localStorage is blocked here — accounts and saving need browser storage.';
+                return;
+            }
+            const savedUser = getSessionUser();
+            if (savedUser) {
+                const record = readUserRecord(savedUser);
+                if (record) {
+                    currentUserKey = savedUser;
+                    currentDisplayName = record.username || savedUser;
+                    updateAuthUI();
+                    loadCurrentUserNotes(record);
+                    return;
+                }
+                setSessionUser(null);
+            }
+            updateAuthUI();
+            if (GOOGLE_SHEET_CSV_URL.trim() !== '') {
+                loadFromGoogleSheet();
+            }
+        }
+
+        // Run immediately if the page already finished loading (helpful inside wrapper tools)
+        if (document.readyState === 'complete') {
+            initApp();
+        } else {
+            window.addEventListener('load', initApp);
+        }
+    </script>
+</body>
+</html>
